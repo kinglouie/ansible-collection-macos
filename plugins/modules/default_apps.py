@@ -15,6 +15,9 @@ description:
     without changing anything. This module writes the handler list of LaunchServices directly, restarts
     C(lsd) and verifies the result through the LaunchServices API.
   - Applications that are not installed are skipped with a warning.
+  - Extensions without a declared type (C(dyn.*) identifiers, e.g. C(jsonc) without an app declaring it)
+    are stored by extension. A handler entry for a C(dyn.*) type makes C(lsd) crash on macOS 27, so these
+    identifiers are never written and are rejected as keys.
   - No dependency beyond the Python standard library.
 author:
   - Matthias Hollerbach (@kinglouie)
@@ -119,6 +122,8 @@ class LaunchServices:
             self.cf.CFRelease(s)
 
     def handler(self, kind, name):
+        if kind == "tag":
+            kind, name = "type", self.uti_for_extension(name)
         s = self._str(name)
         try:
             if kind == "scheme":
@@ -154,8 +159,13 @@ cs.LSCopyDefaultRoleHandlerForContentType.argtypes = [r, ctypes.c_uint32]
 cs.LSCopyDefaultHandlerForURLScheme.restype = r
 cs.LSCopyDefaultHandlerForURLScheme.argtypes = [r]
 out = {}
+cs.UTTypeCreatePreferredIdentifierForTag.restype = r
+cs.UTTypeCreatePreferredIdentifierForTag.argtypes = [r, r, r]
+ext_tag = r.in_dll(cs, "kUTTagClassFilenameExtension").value
 for kind, ident in json.loads(sys.argv[1]):
     s = cf.CFStringCreateWithCString(None, ident.encode(), 0x08000100)
+    if kind == "tag":
+        s = cs.UTTypeCreatePreferredIdentifierForTag(ext_tag, s, None)
     h = cs.LSCopyDefaultHandlerForURLScheme(s) if kind == "scheme" else cs.LSCopyDefaultRoleHandlerForContentType(s, 0xFFFFFFFF)
     buf = ctypes.create_string_buffer(2048)
     out[kind + ":" + ident] = buf.value.decode() if h and cf.CFStringGetCString(h, buf, 2048, 0x08000100) else None
@@ -171,22 +181,45 @@ def fresh_handlers(module, keys):
 
 
 def resolve(ls, key):
-    """Return (kind, identifier): kind is 'scheme' or 'type'."""
+    """Return (kind, identifier): kind is 'scheme', 'type' or 'tag' (extension without declared type)."""
     key = str(key)
     if key.endswith(":"):
         return "scheme", key[:-1].lower()
     if "." in key.strip("."):
+        if key.lower().startswith("dyn."):
+            raise ValueError("Dynamic type identifier %s is not allowed, use the filename extension" % key)
         return "type", key
-    uti = ls.uti_for_extension(key.lstrip("."))
+    ext = key.lstrip(".").lower()
+    uti = ls.uti_for_extension(ext)
     if not uti:
         raise ValueError("No type identifier found for extension %s" % key)
+    if uti.startswith("dyn."):
+        return "tag", ext
     return "type", uti
 
 
-def entry_matches(entry, kind, ident):
+def entry_matches(entry, kind, ident, ls=None):
     if kind == "scheme":
         return str(entry.get("LSHandlerURLScheme", "")).lower() == ident
+    if kind == "tag":
+        if (str(entry.get("LSHandlerContentTagClass", "")) == "public.filename-extension"
+                and str(entry.get("LSHandlerContentTag", "")).lower() == ident):
+            return True
+        # Also drop a crashing dyn.* entry for this extension (written by older versions of this module).
+        return ls is not None and str(entry.get("LSHandlerContentType", "")).lower() == (ls.uti_for_extension(ident) or "").lower()
     return str(entry.get("LSHandlerContentType", "")).lower() == ident.lower()
+
+
+def new_entry(kind, ident, bundle):
+    entry = {"LSHandlerRoleAll": bundle.lower(), "LSHandlerPreferredVersions": {"LSHandlerRoleAll": "-"}}
+    if kind == "scheme":
+        entry["LSHandlerURLScheme"] = ident
+    elif kind == "tag":
+        entry["LSHandlerContentTag"] = ident
+        entry["LSHandlerContentTagClass"] = "public.filename-extension"
+    else:
+        entry["LSHandlerContentType"] = ident
+    return entry
 
 
 def main():
@@ -211,11 +244,9 @@ def main():
         if changed and not module.check_mode:
             prefs = Preferences(os.path.expanduser(LS_PLIST))
             handlers = [h for h in (prefs.read("LSHandlers") or [])
-                        if not any(entry_matches(h, k, i) for (k, i) in wanted)]
+                        if not any(entry_matches(h, k, i, ls) for (k, i) in wanted)]
             for (kind, ident), bundle in wanted.items():
-                entry = {"LSHandlerRoleAll": bundle.lower(), "LSHandlerPreferredVersions": {"LSHandlerRoleAll": "-"}}
-                entry["LSHandlerURLScheme" if kind == "scheme" else "LSHandlerContentType"] = ident
-                handlers.append(entry)
+                handlers.append(new_entry(kind, ident, bundle))
             prefs.write("LSHandlers", handlers)
             module.run_command(["/usr/bin/killall", "lsd"])
             pending = dict(wanted)

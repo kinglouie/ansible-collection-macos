@@ -229,7 +229,7 @@ The table is generated from [`vars/catalog.yml`](vars/catalog.yml) with `tools/g
 
 | Setting | Type / values | Description | Applied via | Example |
 |---------|---------------|-------------|-------------|---------|
-| `screenshots.location` | string | Folder where screenshots are saved (absolute path). _(restarts SystemUIServer)_ | `com.apple.screencapture` `location` | `"/Users/me/Pictures/Screenshots"` |
+| `screenshots.location` | string | Folder where screenshots and screen recordings are saved (absolute path). _(restarts SystemUIServer)_ | `com.apple.screencapture` `location-screenshot`<br>`com.apple.screencapture` `location-screenrecording`<br>`com.apple.screencapture` `location` | `"/Users/me/Pictures/Screenshots"` |
 | `screenshots.format` | `"png"` \| `"jpg"` \| `"heic"` \| `"pdf"` \| `"tiff"` | File format of screenshots. _(restarts SystemUIServer)_ | `com.apple.screencapture` `type` | `"png"` |
 | `screenshots.window_shadow` | `true` \| `false` | Include the window shadow in screenshots of windows. _(restarts SystemUIServer)_ | `com.apple.screencapture` `disable-shadow` | `false` |
 | `screenshots.show_thumbnail` | bool | Show the floating thumbnail after taking a screenshot. _(restarts SystemUIServer)_ | `com.apple.screencapture` `show-thumbnail` | `false` |
@@ -297,7 +297,7 @@ The table is generated from [`vars/catalog.yml`](vars/catalog.yml) with `tools/g
 | `safari.show_full_url` | bool | Show the full website address in the address bar. _(restarts Safari)_ | `com.apple.Safari` `ShowFullURLInSmartSearchField` | `true` |
 | `safari.open_safe_downloads` | bool | Open "safe" files after downloading. _(restarts Safari)_ | `com.apple.Safari` `AutoOpenSafeDownloads` | `false` |
 | `safari.show_status_bar` | bool | Show the status bar (shows the address of a link when hovering it). _(restarts Safari)_ | `com.apple.Safari` `ShowOverlayStatusBar` | `true` |
-| `safari.developer_features` | bool | Show features for web developers (Develop menu, Web Inspector). _(restarts Safari)_ | `com.apple.Safari` `IncludeDevelopMenu`<br>`com.apple.Safari` `WebKitDeveloperExtrasEnabledPreferenceKey`<br>`com.apple.Safari` `com.apple.Safari.ContentPageGroupIdentifier.WebKit2DeveloperExtrasEnabled` | `true` |
+| `safari.developer_features` | bool | Show features for web developers (Develop menu, Web Inspector). _(restarts Safari)_ | `com.apple.Safari` `IncludeDevelopMenu`<br>`com.apple.Safari` `WebKitPreferences.developerExtrasEnabled`<br>`com.apple.Safari` `MobileDeviceRemoteXPCEnabled`<br>`com.apple.Safari.SandboxBroker` `ShowDevelopMenu` | `true` |
 | `safari.autofill_passwords` | bool | AutoFill user names and passwords. _(restarts Safari)_ | `com.apple.Safari` `AutoFillPasswords` | `false` |
 | `safari.show_favorites_bar` | bool | Show the favorites bar. _(restarts Safari)_ | `com.apple.Safari` `ShowFavoritesBar`<br>`com.apple.Safari` `ShowFavoritesBar-v2` | `true` |
 | `safari.find_word_starts_only` | bool | Find on page matches only the beginning of words. _(restarts Safari)_ | `com.apple.Safari` `FindOnPageMatchesWordStartsOnly` | `false` |

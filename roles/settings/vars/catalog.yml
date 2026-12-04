@@ -791,10 +791,12 @@ input:
 
 screenshots:
   location:
-    description: Folder where screenshots are saved (absolute path).
-    domain: com.apple.screencapture
-    key: location
+    description: Folder where screenshots and screen recordings are saved (absolute path).
     type: string
+    targets:
+      - { domain: com.apple.screencapture, key: location-screenshot }
+      - { domain: com.apple.screencapture, key: location-screenrecording }
+      - { domain: com.apple.screencapture, key: location }
     restart: SystemUIServer
     example: /Users/me/Pictures/Screenshots
   format:
@@ -1058,8 +1060,9 @@ safari:
     type: bool
     targets:
       - { domain: com.apple.Safari, key: IncludeDevelopMenu }
-      - { domain: com.apple.Safari, key: WebKitDeveloperExtrasEnabledPreferenceKey }
-      - { domain: com.apple.Safari, key: "com.apple.Safari.ContentPageGroupIdentifier.WebKit2DeveloperExtrasEnabled" }
+      - { domain: com.apple.Safari, key: WebKitPreferences.developerExtrasEnabled }
+      - { domain: com.apple.Safari, key: MobileDeviceRemoteXPCEnabled }
+      - { domain: com.apple.Safari.SandboxBroker, key: ShowDevelopMenu }
     restart: Safari
     example: true
   autofill_passwords:

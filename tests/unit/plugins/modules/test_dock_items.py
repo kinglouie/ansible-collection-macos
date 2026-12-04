@@ -9,7 +9,7 @@ from ansible_collections.kinglouie.macos.plugins.modules.dock_items import ItemE
 
 class DockItems(unittest.TestCase):
     def setUp(self):
-        self.tmp = tempfile.mkdtemp()
+        self.tmp = os.path.realpath(tempfile.mkdtemp())
         self.app = os.path.join(self.tmp, "My App.app")
         self.folder = os.path.join(self.tmp, "Stuff")
         os.mkdir(self.app)
@@ -21,6 +21,17 @@ class DockItems(unittest.TestCase):
         self.assertEqual(tile["tile-data"]["file-label"], "My App")
         self.assertTrue(tile["tile-data"]["file-data"]["_CFURLString"].endswith("/My%20App.app/"))
         self.assertEqual(describe(tile), self.app)
+
+    def test_symlink_resolved(self):
+        link = os.path.join(self.tmp, "Link.app")
+        os.symlink(self.app, link)
+        tile, _path = build_tile(link)
+        self.assertIn("/My%20App.app/", tile["tile-data"]["file-data"]["_CFURLString"])
+        self.assertEqual(tile["tile-data"]["file-label"], "Link")
+        # An existing entry with the link path differs, so it is replaced by the resolved path.
+        old, _path = build_tile(self.app)
+        old["tile-data"]["file-data"]["_CFURLString"] = "file://" + link
+        self.assertNotEqual(signature(old), signature(tile))
 
     def test_spacer(self):
         tile, path = build_tile("small_spacer")

@@ -18,6 +18,8 @@ description:
     (bookmarks, GUIDs, dates) does not cause changes.
   - Paths that do not exist are skipped with a warning, so the module can run before all
     applications are installed.
+  - Symbolic links are resolved, otherwise the Dock shows an alias badge (e.g. C(/Applications/Safari.app)
+    on macOS 27 is a link into the Safari cryptex).
   - No dependency on C(dockutil). The Dock is restarted when the items changed.
 author:
   - Matthias Hollerbach (@kinglouie)
@@ -111,10 +113,12 @@ def build_tile(item):
     unknown = set(spec) - {"path", "label", "display", "view", "sort"}
     if unknown or "path" not in spec:
         raise ItemError("Invalid item %r: needs path, allowed keys: path, label, display, view, sort" % (item,))
-    path = os.path.normpath(os.path.expanduser(str(spec["path"])))
-    if not os.path.exists(path):
-        return None, path
-    name = os.path.basename(path)
+    given = os.path.normpath(os.path.expanduser(str(spec["path"])))
+    if not os.path.exists(given):
+        return None, given
+    # Symlinks (e.g. /Applications/Safari.app on macOS 27) would show an alias badge in the Dock.
+    path = os.path.realpath(given)
+    name = os.path.basename(given)
     label = str(spec.get("label") or (name[:-4] if name.endswith(".app") else name))
     data = {"file-data": {"_CFURLString": _url(path), "_CFURLStringType": 15}, "file-label": label}
     is_folder = os.path.isdir(path) and not path.endswith(".app")

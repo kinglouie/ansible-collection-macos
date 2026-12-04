@@ -1,0 +1,21 @@
+---
+namespace: kinglouie
+name: macos
+version: 0.1.0
+readme: README.md
+authors:
+  - Matthias Hollerbach (@kinglouie)
+description: Configure macOS with Ansible. Preferences module (macos_pref) and a role for system settings.
+license:
+  - GPL-3.0-or-later
+tags:
+  - macos
+  - osx
+  - preferences
+  - defaults
+dependencies: {}
+repository: https://github.com/kinglouie/ansible-collection-macos
+issues: https://github.com/kinglouie/ansible-collection-macos/issues
+build_ignore:
+  - .git
+  - tests/output

@@ -1,0 +1,364 @@
+---
+# Integrationstests für kinglouie.macos.macos_pref.
+# Gegenprüfung immer unabhängig vom Modul über `defaults export | plutil -convert json`.
+
+- name: Set test variables
+  ansible.builtin.set_fact:
+    d: io.kinglouie.macos-pref-test
+
+- name: Remove test domain
+  ansible.builtin.command: defaults delete {{ d }}
+  failed_when: false
+  changed_when: false
+
+# ------------------------------------------------------------------ scalars / false-y values
+- name: Write false (old module skipped false-y values)
+  kinglouie.macos.macos_pref: { domain: "{{ d }}", key: flag, value: false }
+  register: r1
+
+- name: Write false again
+  kinglouie.macos.macos_pref: { domain: "{{ d }}", key: flag, value: false }
+  register: r2
+
+- name: Write 0 and empty string
+  kinglouie.macos.macos_pref: { domain: "{{ d }}", key: "{{ item.k }}", value: "{{ item.v }}" }
+  loop:
+    - { k: zero, v: 0 }
+    - { k: empty, v: "" }
+
+- name: Export domain
+  ansible.builtin.shell: defaults export {{ d }} - | plutil -convert json -o - -
+  register: exp
+  changed_when: false
+
+- name: Check scalars
+  ansible.builtin.assert:
+    that:
+      - r1 is changed
+      - r2 is not changed
+      - (exp.stdout | from_json).flag is sameas false
+      - (exp.stdout | from_json).zero == 0
+      - (exp.stdout | from_json).empty == ""
+
+# ------------------------------------------------------------------ type changes are detected
+- name: Write int
+  kinglouie.macos.macos_pref: { domain: "{{ d }}", key: size, value: 50 }
+
+- name: Write same number as float
+  kinglouie.macos.macos_pref: { domain: "{{ d }}", key: size, value: 50.0 }
+  register: r
+
+- name: Write float with type
+  kinglouie.macos.macos_pref: { domain: "{{ d }}", key: size, value: 50, type: float }
+  register: r_typed
+
+- name: Read type via defaults
+  ansible.builtin.command: defaults read-type {{ d }} size
+  register: t
+  changed_when: false
+
+- name: Check type change
+  ansible.builtin.assert:
+    that:
+      - r is changed
+      - r_typed is not changed
+      - "'float' in t.stdout"
+
+# ------------------------------------------------------------------ nested values
+- name: Write nested dict
+  kinglouie.macos.macos_pref:
+    domain: "{{ d }}"
+    key: View
+    value:
+      IconViewSettings: { iconSize: 36.0, arrangeBy: grid, labelOnBottom: true }
+      ListViewSettings: { textSize: 12.0 }
+      Toolbar: [a, b]
+
+- name: Merge changes an existing nested value (old module reported no change)
+  kinglouie.macos.macos_pref:
+    domain: "{{ d }}"
+    key: View
+    state: merge
+    value:
+      IconViewSettings: { iconSize: 64.0 }
+      Toolbar: [b, c]
+  register: m1
+  diff: true
+
+- name: Merge again
+  kinglouie.macos.macos_pref:
+    domain: "{{ d }}"
+    key: View
+    state: merge
+    value:
+      IconViewSettings: { iconSize: 64.0 }
+      Toolbar: [b, c]
+  register: m2
+
+- name: Set deeply nested key path incl. array index
+  kinglouie.macos.macos_pref: { domain: "{{ d }}", key: "View:Toolbar:0", value: z }
+  register: p1
+
+- name: Create missing intermediate levels
+  kinglouie.macos.macos_pref: { domain: "{{ d }}", key: "New:Deep:Value", value: 1 }
+
+- name: Read nested key with the module
+  kinglouie.macos.macos_pref: { domain: "{{ d }}", key: "View:IconViewSettings" }
+  register: read_nested
+
+- name: Export domain
+  ansible.builtin.shell: defaults export {{ d }} - | plutil -convert json -o - -
+  register: exp
+  changed_when: false
+
+- name: Check nested
+  vars:
+    v: "{{ (exp.stdout | from_json).View }}"
+  ansible.builtin.assert:
+    that:
+      - m1 is changed
+      - m1.diff.after is search('64.0')
+      - m2 is not changed
+      - v.IconViewSettings.iconSize == 64.0
+      - v.IconViewSettings.arrangeBy == 'grid'
+      - v.IconViewSettings.labelOnBottom is sameas true
+      - v.ListViewSettings.textSize == 12.0
+      - v.Toolbar == ['z', 'b', 'c']
+      - p1 is changed
+      - (exp.stdout | from_json).New.Deep.Value == 1
+      - read_nested is not changed
+      - read_nested.value.iconSize == 64.0
+
+# ------------------------------------------------------------------ several top-level keys at once
+- name: Merge top-level keys without key
+  kinglouie.macos.macos_pref:
+    domain: "{{ d }}"
+    state: merge
+    value: { a: 1, b: { c: true } }
+  register: multi
+
+- name: Same again
+  kinglouie.macos.macos_pref:
+    domain: "{{ d }}"
+    state: merge
+    value: { a: 1, b: { c: true } }
+  register: multi2
+
+- name: Read whole domain
+  kinglouie.macos.macos_pref: { domain: "{{ d }}" }
+  register: all
+
+- name: Check multi
+  ansible.builtin.assert:
+    that:
+      - multi is changed
+      - multi2 is not changed
+      - all.value.a == 1
+      - all.value.b.c is sameas true
+      - all.value.flag is sameas false
+
+# ------------------------------------------------------------------ check mode
+- name: Check mode write
+  kinglouie.macos.macos_pref: { domain: "{{ d }}", key: checkonly, value: 1 }
+  check_mode: true
+  register: cm
+
+- name: Read after check mode
+  ansible.builtin.command: defaults read {{ d }} checkonly
+  register: cmr
+  failed_when: false
+  changed_when: false
+
+- name: Check check mode
+  ansible.builtin.assert:
+    that:
+      - cm is changed
+      - cmr.rc != 0
+
+# ------------------------------------------------------------------ date / data
+- name: Write date and data
+  kinglouie.macos.macos_pref: { domain: "{{ d }}", key: "{{ item.k }}", value: "{{ item.v }}", type: "{{ item.t }}" }
+  loop:
+    - { k: when, v: "2026-12-04T10:00:00Z", t: date }
+    - { k: blob, v: "AAFi", t: data }
+
+- name: Write date and data again
+  kinglouie.macos.macos_pref: { domain: "{{ d }}", key: "{{ item.k }}", value: "{{ item.v }}", type: "{{ item.t }}" }
+  loop:
+    - { k: when, v: "2026-12-04T10:00:00Z", t: date }
+    - { k: blob, v: "AAFi", t: data }
+  register: dd
+
+- name: Read types via defaults
+  ansible.builtin.command: defaults read-type {{ d }} {{ item }}
+  loop: [when, blob]
+  register: ddt
+  changed_when: false
+
+- name: Check date / data
+  ansible.builtin.assert:
+    that:
+      - dd is not changed
+      - "'date' in ddt.results[0].stdout"
+      - "'data' in ddt.results[1].stdout"
+
+# ------------------------------------------------------------------ absent
+- name: Remove nested key
+  kinglouie.macos.macos_pref: { domain: "{{ d }}", key: "View:ListViewSettings", state: absent }
+  register: a1
+
+- name: Remove nested key again
+  kinglouie.macos.macos_pref: { domain: "{{ d }}", key: "View:ListViewSettings", state: absent }
+  register: a2
+
+- name: Remove top-level key
+  kinglouie.macos.macos_pref: { domain: "{{ d }}", key: flag, state: absent }
+  register: a3
+
+# Die Domain enthält jetzt date/data, die plutil nicht als JSON ausgeben kann -> nur View exportieren.
+- name: Export View
+  ansible.builtin.shell: defaults export {{ d }} - | plutil -extract View json -o - -
+  register: exp
+  changed_when: false
+
+- name: Read removed top-level key via defaults
+  ansible.builtin.command: defaults read {{ d }} flag
+  register: flag_read
+  failed_when: false
+  changed_when: false
+
+- name: Check absent
+  ansible.builtin.assert:
+    that:
+      - a1 is changed
+      - a2 is not changed
+      - a3 is changed
+      - "'ListViewSettings' not in (exp.stdout | from_json)"
+      - flag_read.rc != 0
+
+# ------------------------------------------------------------------ errors
+- name: absent without key fails
+  kinglouie.macos.macos_pref: { domain: "{{ d }}", state: absent }
+  register: e1
+  failed_when: e1 is not failed
+
+- name: null inside value fails
+  kinglouie.macos.macos_pref: { domain: "{{ d }}", key: x, value: { a: null } }
+  register: e2
+  failed_when: e2 is not failed
+
+- name: descending into a scalar fails
+  kinglouie.macos.macos_pref: { domain: "{{ d }}", key: "a:b", value: 1 }
+  register: e3
+  failed_when: e3 is not failed
+
+# ------------------------------------------------------------------ NSGlobalDomain
+- name: Write global key
+  kinglouie.macos.macos_pref: { key: io.kinglouie.macos-pref-test, value: 7 }
+
+- name: Read global key via defaults
+  ansible.builtin.command: defaults read -g io.kinglouie.macos-pref-test
+  register: g
+  changed_when: false
+
+- name: Remove global key
+  kinglouie.macos.macos_pref: { key: io.kinglouie.macos-pref-test, state: absent }
+
+- name: Check global
+  ansible.builtin.assert:
+    that: g.stdout == '7'
+
+# ------------------------------------------------------------------ currentHost
+- name: Write currentHost
+  kinglouie.macos.macos_pref: { domain: "{{ d }}", host: currentHost, key: hostkey, value: ch }
+
+- name: Read currentHost via defaults
+  ansible.builtin.command: defaults -currentHost read {{ d }} hostkey
+  register: ch
+  changed_when: false
+
+- name: Read anyHost via defaults
+  ansible.builtin.command: defaults read {{ d }} hostkey
+  register: ah
+  failed_when: false
+  changed_when: false
+
+- name: Check currentHost
+  ansible.builtin.assert:
+    that:
+      - ch.stdout == 'ch'
+      - ah.rc != 0
+
+# ------------------------------------------------------------------ sandboxed app container
+- name: Write Safari preference
+  kinglouie.macos.macos_pref: { domain: com.apple.Safari, key: IncludeDevelopMenu, value: true }
+  register: sf
+
+- name: Read Safari preference via defaults
+  ansible.builtin.command: defaults read com.apple.Safari IncludeDevelopMenu
+  register: sfr
+  changed_when: false
+
+- name: Check Safari container
+  ansible.builtin.assert:
+    that:
+      - sf.domain is search('/Library/Containers/com.apple.Safari/')
+      - sfr.stdout == '1'
+
+# ------------------------------------------------------------------ anyUser (become)
+- name: Write anyUser preference
+  kinglouie.macos.macos_pref: { domain: "{{ d }}", user: anyUser, key: global, value: all }
+  become: true
+
+- name: Read system plist
+  ansible.builtin.command: defaults read /Library/Preferences/{{ d }} global
+  register: au
+  changed_when: false
+
+- name: anyUser without become fails
+  kinglouie.macos.macos_pref: { domain: "{{ d }}", user: anyUser, key: global2, value: x }
+  register: e4
+  failed_when: e4 is not failed
+
+- name: Check anyUser
+  ansible.builtin.assert:
+    that: au.stdout == 'all'
+
+# ------------------------------------------------------------------ real world: Finder
+- name: Finder - set a known start value (makes the test repeatable)
+  kinglouie.macos.macos_pref:
+    domain: com.apple.finder
+    key: FK_StandardViewSettings:IconViewSettings:iconSize
+    value: 48.0
+
+- name: Finder - merge icon size into standard view settings
+  kinglouie.macos.macos_pref:
+    domain: com.apple.finder
+    key: FK_StandardViewSettings:IconViewSettings
+    state: merge
+    value: { iconSize: 72.0 }
+  register: f1
+
+- name: Finder - same again
+  kinglouie.macos.macos_pref:
+    domain: com.apple.finder
+    key: FK_StandardViewSettings:IconViewSettings
+    state: merge
+    value: { iconSize: 72.0 }
+  register: f2
+
+- name: Finder - export
+  ansible.builtin.shell: defaults export com.apple.finder - | plutil -extract FK_StandardViewSettings.IconViewSettings.iconSize raw -
+  register: fexp
+  changed_when: false
+
+- name: Check Finder
+  ansible.builtin.assert:
+    that:
+      - f1 is changed
+      - f2 is not changed
+      - fexp.stdout | float == 72.0
+
+- name: Clean up test domain
+  ansible.builtin.command: defaults delete {{ d }}
+  changed_when: false

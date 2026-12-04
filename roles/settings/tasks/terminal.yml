@@ -1,0 +1,10 @@
+---
+
+# See: https://security.stackexchange.com/a/47786/8918
+- name: Terminal - Enable secure keyboard entry ({{ terminal.enable_secure_keyboard_entry }}).
+  osx_defaults:
+    domain: com.apple.terminal
+    key: SecureKeyboardEntry
+    type: bool
+    value: "{{ terminal.enable_secure_keyboard_entry }}"
+  notify: Restart Terminal

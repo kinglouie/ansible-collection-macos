@@ -1,0 +1,7 @@
+
+---
+- hosts: localhost
+
+  roles:
+    - geerlingguy.homebrew
+    - ansible-role-macos

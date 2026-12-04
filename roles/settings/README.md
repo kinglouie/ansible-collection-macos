@@ -144,7 +144,6 @@ The table is generated from [`vars/catalog.yml`](vars/catalog.yml) with `tools/g
 | `dock.minimize_effect` | `"genie"` \| `"scale"` \| `"suck"` | Animation when minimizing windows. _(restarts Dock)_ | `com.apple.dock` `mineffect` | `"scale"` |
 | `dock.minimize_into_app` | bool | Minimize windows into the application icon. _(restarts Dock)_ | `com.apple.dock` `minimize-to-application` | `true` |
 | `dock.show_indicators` | bool | Show indicators for open applications. _(restarts Dock)_ | `com.apple.dock` `show-process-indicators` | `true` |
-| `dock.hidden_apps_translucent` | bool | Show icons of hidden applications translucent. _(restarts Dock)_ | `com.apple.dock` `showhidden` | `true` |
 | `dock.autohide_delay` | float | Delay in seconds before the hidden Dock appears. _(restarts Dock)_ | `com.apple.dock` `autohide-delay` | `0` |
 | `dock.autohide_duration` | float | Duration in seconds of the show/hide animation (default about 0.5). _(restarts Dock)_ | `com.apple.dock` `autohide-time-modifier` | `0.3` |
 | `dock.launch_animation` | bool | Animate (bounce) opening applications. _(restarts Dock)_ | `com.apple.dock` `launchanim` | `false` |

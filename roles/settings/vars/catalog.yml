@@ -376,13 +376,6 @@ dock:
     type: bool
     restart: Dock
     example: true
-  hidden_apps_translucent:
-    description: Show icons of hidden applications translucent.
-    domain: com.apple.dock
-    key: showhidden
-    type: bool
-    restart: Dock
-    example: true
   autohide_delay:
     description: Delay in seconds before the hidden Dock appears.
     domain: com.apple.dock

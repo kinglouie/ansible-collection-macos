@@ -96,6 +96,7 @@ appearance:
     domain: com.apple.universalaccess
     key: reduceMotion
     type: bool
+    note: Takes effect after logging out.
     example: true
 
 windows:
@@ -253,13 +254,6 @@ spaces:
     key: AppleSpacesSwitchOnActivate
     type: bool
     example: true
-  animation_duration:
-    description: Duration of the Mission Control animation in seconds.
-    domain: com.apple.dock
-    key: expose-animation-duration
-    type: float
-    restart: Dock
-    example: 0.1
 
 hot_corners:
   top_left:

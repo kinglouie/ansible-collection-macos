@@ -82,7 +82,7 @@ The table is generated from [`vars/catalog.yml`](vars/catalog.yml) with `tools/g
 | `appearance.scrollbar_click_jumps` | bool | Clicking in the scroll bar jumps to the spot that is clicked (instead of the next page). | `NSGlobalDomain` `AppleScrollerPagingBehavior` | `true` |
 | `appearance.liquid_glass` | float | Liquid Glass tint (slider in Appearance), from 0.0 (clear) to 1.0 (tinted). Has no visible effect while reduce_transparency is on. Moving the slider in System Settings turns reduce transparency off. Takes effect after logging out. | `NSGlobalDomain` `NSGlassTintAmount` | `0.5` |
 | `appearance.reduce_transparency` | bool | Reduce transparency (Accessibility). Turned off by System Settings when the Liquid Glass slider is moved. | `com.apple.universalaccess` `reduceTransparency` | `true` |
-| `appearance.reduce_motion` | bool | Reduce motion (Accessibility). | `com.apple.universalaccess` `reduceMotion` | `true` |
+| `appearance.reduce_motion` | bool | Reduce motion (Accessibility). Takes effect after logging out. | `com.apple.universalaccess` `reduceMotion` | `true` |
 
 ### windows
 
@@ -121,7 +121,6 @@ The table is generated from [`vars/catalog.yml`](vars/catalog.yml) with `tools/g
 | `spaces.group_windows_by_app` | bool | Group windows by application in Mission Control. _(restarts Dock)_ | `com.apple.dock` `expose-group-apps` | `true` |
 | `spaces.separate_per_display` | `true` \| `false` | Displays have separate Spaces. Takes effect after logging out. | `com.apple.spaces` `spans-displays` | `true` |
 | `spaces.switch_to_app_space` | bool | When switching to an application, switch to a Space with open windows for the application. | `NSGlobalDomain` `AppleSpacesSwitchOnActivate` | `true` |
-| `spaces.animation_duration` | float | Duration of the Mission Control animation in seconds. _(restarts Dock)_ | `com.apple.dock` `expose-animation-duration` | `0.1` |
 
 ### hot_corners
 

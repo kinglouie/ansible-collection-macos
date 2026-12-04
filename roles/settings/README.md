@@ -184,6 +184,7 @@ The table is generated from [`vars/catalog.yml`](vars/catalog.yml) with `tools/g
 
 | Setting | Type / values | Description | Applied via | Example |
 |---------|---------------|-------------|-------------|---------|
+| `keyboard.input_sources` | dict<br>`enabled`: array (input sources to enable)<br>`selected`: string (input source to select (is enabled if needed)) | Keyboard layouts to enable and the one to select. Identifier (com.apple.keylayout.ABC) or name as shown in System Settings (EurKEY Next). Other layouts are left as they are. Takes effect immediately. | _input_sources_ | `{"enabled": ["com.apple.keylayout.ABC"], "selected": "com.apple.keylayout.ABC"}` |
 | `keyboard.key_repeat_rate` | int | Key repeat interval while a key is held down (lower is faster, 2 = 30 ms). Takes effect after logging out. | `NSGlobalDomain` `KeyRepeat` | `2` |
 | `keyboard.initial_key_repeat_delay` | int | Delay until key repeat starts (lower is shorter, 15 = 225 ms). Takes effect after logging out. | `NSGlobalDomain` `InitialKeyRepeat` | `15` |
 | `keyboard.press_and_hold` | bool | Show the accent menu when holding a key (false enables key repeat instead). | `NSGlobalDomain` `ApplePressAndHoldEnabled` | `false` |

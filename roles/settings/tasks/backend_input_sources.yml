@@ -1,0 +1,9 @@
+---
+# Backend input_sources: entries: keyboard.input_sources
+- name: Input sources - Enable and select
+  kinglouie.macos.input_sources:
+    enabled: "{{ item.value.enabled | default([]) }}"
+    selected: "{{ item.value.selected | default(omit) }}"
+  loop: "{{ __macos_plan.backends.input_sources }}"
+  loop_control:
+    label: "{{ item.name }}"

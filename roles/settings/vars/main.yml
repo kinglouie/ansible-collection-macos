@@ -8,3 +8,4 @@ __macos_backends:
   - chflags
   - dock_items
   - default_apps
+  - input_sources

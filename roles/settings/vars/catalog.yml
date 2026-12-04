@@ -640,6 +640,16 @@ finder:
     example: false
 
 keyboard:
+  input_sources:
+    description: >-
+      Keyboard layouts to enable and the one to select. Identifier (com.apple.keylayout.ABC) or name as shown
+      in System Settings (EurKEY Next). Other layouts are left as they are. Takes effect immediately.
+    backend: input_sources
+    type: dict
+    fields:
+      enabled: { type: array, description: input sources to enable }
+      selected: { type: string, description: input source to select (is enabled if needed) }
+    example: { enabled: [com.apple.keylayout.ABC], selected: com.apple.keylayout.ABC }
   key_repeat_rate:
     description: Key repeat interval while a key is held down (lower is faster, 2 = 30 ms).
     domain: NSGlobalDomain

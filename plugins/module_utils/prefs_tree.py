@@ -9,6 +9,7 @@ import base64
 import binascii
 import copy
 import datetime
+import json
 
 
 class TreeError(Exception):
@@ -275,3 +276,27 @@ def to_json_safe(value):
     if value is MISSING:
         return None
     return value
+
+
+def _flatten(data, prefix, out):
+    for key, value in data.items():
+        path = prefix + [key]
+        if isinstance(value, dict) and value:
+            _flatten(value, path, out)
+        else:
+            out[format_key(path)] = value
+    return out
+
+
+def diff_lines(before, after):
+    """Changed values as '- path: old' / '+ path: new' lines. Nested dicts are flattened to key paths."""
+    old_flat, new_flat = _flatten(before, [], {}), _flatten(after, [], {})
+    lines = []
+    for path in sorted(set(old_flat) | set(new_flat)):
+        old, new = old_flat.get(path, MISSING), new_flat.get(path, MISSING)
+        if old is not MISSING and new is not MISSING and strict_equal(old, new):
+            continue
+        for sign, value in (("-", old), ("+", new)):
+            if value is not MISSING:
+                lines.append("%s %s: %s" % (sign, path, json.dumps(to_json_safe(value), ensure_ascii=False, sort_keys=True)))
+    return lines

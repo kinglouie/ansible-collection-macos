@@ -117,7 +117,7 @@
   ansible.builtin.assert:
     that:
       - m1 is changed
-      - m1.diff.after is search('64.0')
+      - m1.diff.prepared is search('iconSize: 64.0')
       - m2 is not changed
       - v.IconViewSettings.iconSize == 64.0
       - v.IconViewSettings.arrangeBy == 'grid'

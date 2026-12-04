@@ -4,6 +4,7 @@ import datetime
 import unittest
 
 from ansible_collections.kinglouie.macos.plugins.module_utils.prefs_tree import (
+    diff_lines,
     MISSING,
     TreeError,
     cast,
@@ -154,6 +155,23 @@ class Misc(unittest.TestCase):
             to_json_safe({"d": b"\x00\x01b", "t": datetime.datetime(2026, 1, 2, 3, 4, 5)}),
             {"d": "AAFi", "t": "2026-01-02T03:04:05Z"},
         )
+
+
+class DiffLines(unittest.TestCase):
+    def test_only_changed_paths(self):
+        before = {"View": {"Icon": {"size": 54.0, "grid": 1}, "Bar": [1]}, "Old": True}
+        after = {"View": {"Icon": {"size": 60.0, "grid": 1}, "Bar": [1, 2]}, "New": "x"}
+        self.assertEqual(diff_lines(before, after), [
+            "+ New: \"x\"",
+            "- Old: true",
+            "- View:Bar: [1]",
+            "+ View:Bar: [1, 2]",
+            "- View:Icon:size: 54.0",
+            "+ View:Icon:size: 60.0",
+        ])
+
+    def test_type_change(self):
+        self.assertEqual(diff_lines({"a": 1}, {"a": True}), ["- a: 1", "+ a: true"])
 
 
 if __name__ == "__main__":

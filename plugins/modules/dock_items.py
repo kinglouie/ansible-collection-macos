@@ -75,6 +75,7 @@ missing:
   elements: str
 """
 
+import difflib
 import os
 import time
 from urllib.parse import quote, unquote
@@ -196,10 +197,11 @@ def main():
     result = dict(changed=bool(changed_sections), missing=missing,
                   dock={s: [describe(t) for t in wanted[s]] for s in wanted})
     if changed_sections and module._diff:
-        result["diff"] = [dict(before="\n".join(describe(t) for t in current[s]) + "\n",
-                               after="\n".join(describe(t) for t in wanted[s]) + "\n",
-                               before_header="Dock %s" % s, after_header="Dock %s" % s)
-                          for s in changed_sections]
+        # Compact diff: the new order with removed (-) and added (+) items (Ansible prints it as is).
+        result["diff"] = dict(prepared="".join(
+            "Dock %s\n%s" % (s, "".join("  %s\n" % line for line in difflib.ndiff(
+                [describe(t) for t in current[s]], [describe(t) for t in wanted[s]]) if not line.startswith("?")))
+            for s in changed_sections))
     if changed_sections and not module.check_mode:
         # A Dock that is (re)starting writes its state back and may overwrite our change: retry.
         pending = changed_sections

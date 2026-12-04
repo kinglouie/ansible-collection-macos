@@ -193,7 +193,6 @@ domain:
 """
 
 import copy
-import json
 
 from ansible.module_utils.basic import AnsibleModule
 from ansible_collections.kinglouie.macos.plugins.module_utils.cfprefs import CFPrefsError, Preferences
@@ -203,6 +202,7 @@ from ansible_collections.kinglouie.macos.plugins.module_utils.prefs_tree import 
     TreeError,
     cast,
     check_storable,
+    diff_lines,
     deep_merge,
     delete_in,
     format_key,
@@ -212,10 +212,6 @@ from ansible_collections.kinglouie.macos.plugins.module_utils.prefs_tree import 
     strict_equal,
     to_json_safe,
 )
-
-
-def _diff_text(data):
-    return json.dumps(to_json_safe(data), indent=2, sort_keys=True, ensure_ascii=False) + "\n"
 
 
 class PrefRunner:
@@ -314,12 +310,9 @@ def main():
     if module.params["state"] != "absent":
         result["value"] = to_json_safe(value)
     if module._diff and runner.changed:
-        result["diff"] = dict(
-            before_header="%s (before)" % runner.prefs.resolved_name,
-            after_header="%s (after)" % runner.prefs.resolved_name,
-            before=_diff_text(runner.before),
-            after=_diff_text(runner.after),
-        )
+        # Compact diff: only the changed key paths, one line each (Ansible prints it as is, without colors).
+        lines = diff_lines(runner.before, runner.after)
+        result["diff"] = dict(prepared="%s\n%s" % (runner.prefs.resolved_name, "".join("  %s\n" % l for l in lines)))
     module.exit_json(**result)
 
 

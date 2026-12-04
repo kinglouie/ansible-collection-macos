@@ -233,10 +233,9 @@ def main():
 
     result = dict(changed=changed, handlers={"%s" % i: b for (_k, i), b in wanted.items()}, not_installed=not_installed)
     if changed and module._diff:
-        result["diff"] = dict(
-            before="".join("%s: %s\n" % (k, v) for k, v in sorted(before.items())),
-            after="".join("%s: %s\n" % (k, v) for k, v in sorted(after.items())),
-        )
+        # Compact diff: old and new handler per type (Ansible prints it as is).
+        result["diff"] = dict(prepared="Default apps\n" + "".join(
+            "  - %s: %s\n  + %s: %s\n" % (k, before[k] or "(none)", k, after[k]) for k in sorted(after)))
     module.exit_json(**result)
 
 

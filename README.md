@@ -9,7 +9,7 @@ Ansible Collection for configuring macOS (target: macOS 27 "Golden Gate").
 | Name | Type | Description |
 |------|------|-------------|
 | `kinglouie.macos.macos_pref` | module | Read/write/delete macOS preferences via the CFPreferences API, including nested values and deep merge |
-| `kinglouie.macos.<role>` | role | macOS system settings (work in progress) |
+| `kinglouie.macos.settings` | role | macOS system settings (imported from ansible-role-macos, redesign in progress) |
 
 ## Requirements
 
@@ -76,5 +76,6 @@ ansible-test sanity --test validate-modules --test pep8 --test pylint --test com
 
 ## License
 
-GPL-3.0-or-later. `macos_pref` is based on work by Etienne Desautels (@etienned) and Matthias Hollerbach
+GPL-3.0-or-later. The role `settings` was originally released under the MIT license (see `roles/settings/LICENCE`).
+`macos_pref` is based on work by Etienne Desautels (@etienned) and Matthias Hollerbach
 ([ansible/ansible#35683](https://github.com/ansible/ansible/pull/35683)).

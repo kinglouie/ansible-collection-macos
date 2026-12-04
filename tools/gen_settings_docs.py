@@ -38,29 +38,49 @@ def fmt(value):
     return "`%s`" % json.dumps(value, ensure_ascii=False).replace("|", "\\|")
 
 
+def map_text(mapping):
+    return " \\| ".join(fmt(k) for k in mapping)
+
+
 def type_text(entry):
     if "map" in entry:
-        return " \\| ".join(fmt(k) for k in entry["map"])
+        return map_text(entry["map"])
     if "fields" in entry:
         parts = []
         for name, f in entry["fields"].items():
-            t = " \\| ".join(fmt(k) for k in f["map"]) if "map" in f else f.get("type", "")
+            t = map_text(f["map"]) if "map" in f else f.get("type", "")
+            if f.get("description"):
+                t += " (%s)" % f["description"]
             parts.append("`%s`: %s" % (name, t))
         return "dict<br>" + "<br>".join(parts)
+    targets = entry.get("targets") or []
+    maps = [t["map"] for t in targets if "map" in t]
+    if maps:
+        return map_text(maps[0])
     return entry.get("type", "")
+
+
+def scope(item, entry):
+    host = item.get("host", entry.get("host", "anyHost"))
+    user = item.get("user", entry.get("user", "currentUser"))
+    extra = [x for x in (host if host != "anyHost" else "", "anyUser, become" if user == "anyUser" else "") if x]
+    return " (%s)" % ", ".join(extra) if extra else ""
 
 
 def target_text(entry):
     backend = entry.get("backend", "pref")
     if backend != "pref":
         return "_%s_" % backend
-    targets = entry.get("targets") or [{k: entry[k] for k in ("domain", "key", "host", "user") if k in entry}]
     out = []
+    if "fields" in entry and "key" not in entry and "targets" not in entry:
+        for f in entry["fields"].values():
+            keys = f["key"] if isinstance(f["key"], list) else [f["key"]]
+            for key in keys:
+                out.append("`%s` `%s`%s" % (f.get("domain", entry["domain"]), key, scope(f, entry)))
+        return "<br>".join(out)
+    targets = entry.get("targets") or [{k: entry[k] for k in ("domain", "key", "host", "user") if k in entry}]
     for t in targets:
-        host = entry.get("host", t.get("host", "anyHost"))
-        user = entry.get("user", t.get("user", "currentUser"))
-        extra = [x for x in (host if host != "anyHost" else "", user if user != "currentUser" else "") if x]
-        out.append("`%s` `%s`%s" % (t["domain"], t["key"], " (%s)" % ", ".join(extra) if extra else ""))
+        out.append("`%s` `%s`%s" % (t["domain"], t["key"], scope(t, entry)))
     return "<br>".join(out)
 
 
@@ -71,6 +91,8 @@ def render(catalog):
                   "|---------|---------------|-------------|-------------|---------|"]
         for name, entry in entries(node, (section,)):
             desc = " ".join(str(entry.get("description", "")).split())
+            if entry.get("note"):
+                desc += " " + " ".join(str(entry["note"]).split())
             if entry.get("restart"):
                 restart = entry["restart"] if isinstance(entry["restart"], list) else [entry["restart"]]
                 desc += " _(restarts %s)_" % ", ".join(restart)

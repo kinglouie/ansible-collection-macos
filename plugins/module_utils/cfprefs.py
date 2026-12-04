@@ -198,6 +198,12 @@ class Preferences:
             with _Ref(_lib().CFPreferencesCopyMultiple(None, app, self._user, self._host)) as value:
                 return cf_to_python(value) or {}
 
+    def sync(self):
+        """Drop cached values, so the next read sees changes made by other processes."""
+        owner, app = self._app()
+        with owner:
+            _lib().CFPreferencesSynchronize(app, self._user, self._host)
+
     def write(self, key, value):
         """Set a top-level key. ``None`` removes the key."""
         cf = _lib()

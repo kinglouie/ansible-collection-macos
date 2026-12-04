@@ -1,0 +1,35 @@
+---
+# Backend pmset: power settings for all power sources. Entries: power.*
+# Settings the machine does not support (not listed by "pmset -g custom") are skipped.
+- name: Power - Read current settings
+  ansible.builtin.command:
+    argv: [pmset, -g, custom]
+  register: __macos_pmset_current
+  changed_when: false
+  check_mode: false
+
+- name: Power - Report unsupported settings
+  ansible.builtin.debug:
+    msg: "{{ item.name }}: pmset setting {{ item.params.setting }} is not supported on this machine, skipped"
+  loop: "{{ __macos_plan.backends.pmset }}"
+  loop_control:
+    label: "{{ item.name }}"
+  when: __macos_pmset_values | length == 0
+  vars:
+    __macos_pmset_values: "{{ __macos_pmset_current.stdout | regex_findall('(?m)^\\s*' ~ item.params.setting ~ '\\s+(\\d+)') }}"
+
+# Runs in check mode too, but executes /usr/bin/true instead, so the change is reported.
+- name: Power - Set settings
+  ansible.builtin.command:
+    argv: "{{ ansible_check_mode | ternary(['/usr/bin/true'], ['pmset', '-a', item.params.setting, item.value | string]) }}"
+  become: true
+  check_mode: false
+  changed_when: true
+  loop: "{{ __macos_plan.backends.pmset }}"
+  loop_control:
+    label: "{{ item.name }} = {{ item.value }}"
+  when:
+    - __macos_pmset_values | length > 0
+    - __macos_pmset_values | reject('eq', item.value | string) | list | length > 0
+  vars:
+    __macos_pmset_values: "{{ __macos_pmset_current.stdout | regex_findall('(?m)^\\s*' ~ item.params.setting ~ '\\s+(\\d+)') }}"

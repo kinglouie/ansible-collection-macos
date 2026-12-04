@@ -9,7 +9,7 @@ macos_settings:
     icon_view:
       icon_size: 72
       arrange_by: grid
-  input:
+  keyboard:
     key_repeat_rate: 2
   screensaver:
     idle_time: 600

@@ -1,0 +1,8 @@
+---
+# Backend default_apps: entries: default_apps.handlers
+- name: Default apps - Set handlers
+  kinglouie.macos.default_apps:
+    handlers: "{{ item.value }}"
+  loop: "{{ __macos_plan.backends.default_apps }}"
+  loop_control:
+    label: "{{ item.name }}"

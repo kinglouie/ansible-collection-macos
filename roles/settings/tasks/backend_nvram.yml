@@ -1,0 +1,27 @@
+---
+# Backend nvram: firmware variables. Entries: sound.startup_chime
+# A missing variable counts as "%00" (the firmware default).
+- name: NVRAM - Read current values
+  ansible.builtin.command:
+    argv: [nvram, "{{ item.params.name }}"]
+  loop: "{{ __macos_plan.backends.nvram }}"
+  loop_control:
+    label: "{{ item.name }}"
+  register: __macos_nvram_current
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+# Runs in check mode too, but executes /usr/bin/true instead, so the change is reported.
+- name: NVRAM - Set values
+  ansible.builtin.command:
+    argv: "{{ ansible_check_mode | ternary(['/usr/bin/true'], ['nvram', item.item.params.name ~ '=' ~ item.item.value]) }}"
+  become: true
+  check_mode: false
+  changed_when: true
+  loop: "{{ __macos_nvram_current.results }}"
+  loop_control:
+    label: "{{ item.item.name }} = {{ item.item.value }}"
+  when: __macos_nvram_value != item.item.value
+  vars:
+    __macos_nvram_value: "{{ (item.rc == 0) | ternary(item.stdout.split('\t')[-1] | trim, '%00') }}"

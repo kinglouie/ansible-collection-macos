@@ -4,22 +4,311 @@
 # Structure: sections (nested dicts) with entries as leaves. An entry is a dict with `backend` or `type`.
 # Entry keys:
 #   description  Text for the generated documentation (required).
-#   backend      pref (default) | scutil | ...  How the setting is applied.
+#   note         Additional remark for the documentation (limitations, manual verification).
+#   backend      pref (default) | scutil | pmset | nvram | chflags | systemsetup | default_apps | dock_items
 #   type         string | int | float | bool | dict | array. The user value is converted to this type.
-#                For type array the value replaces the current array, everything else is merged.
 #   map          Translates the (converted) user value, e.g. {icon: icnv}. Only the listed values are allowed.
-#   fields       For type dict: allowed fields, each with key (plist key) and type.
-#   example      Example value for the documentation.
-#   since        macOS version in which the entry was verified (from the M5 audit).
+#   fields       For type dict: allowed fields, each with key (plist key or list of keys), type and map.
+#                Entry with `key`/`targets`: the fields form a dict that is merged into that key.
+#                Entry without `key`/`targets`: every field is written to its own top-level key of `domain`.
+#   fixed        For type dict: plist keys/values that are always written together with the fields.
+#   example      Example value for the documentation and the tests (required).
+#   since        macOS version in which the entry was verified.
 # backend pref:
 #   domain, key  Target preference. key may be a nested path separated by ':'.
 #   host, user   anyHost/currentHost, currentUser/anyUser (anyUser runs with become).
-#   targets      List of {domain, key, host, user} if a setting writes more than one preference.
+#   targets      List of {domain, key, host, user, map, type} if a setting writes more than one preference.
+#                map/type of a target replace the entry's map/type for that target.
 #   restart      Application(s) restarted with killall when the preference changed.
 # other backends:
 #   params       Backend specific parameters.
 #
 # Documentation: roles/settings/README.md is generated from this file (tools/gen_settings_docs.py).
+
+appearance:
+  style:
+    description: Appearance of the user interface.
+    type: string
+    targets:
+      - { domain: NSGlobalDomain, key: AppleInterfaceStyle, map: { light: Light, dark: Dark, auto: Light } }
+      - { domain: NSGlobalDomain, key: AppleInterfaceStyleSwitchesAutomatically, map: { light: false, dark: false, auto: true } }
+    note: Takes effect after logging out.
+    example: dark
+  accent_color:
+    description: Accent color for buttons and selected items.
+    domain: NSGlobalDomain
+    key: AppleAccentColor
+    type: string
+    map: { graphite: -1, red: 0, orange: 1, yellow: 2, green: 3, blue: 4, purple: 5, pink: 6 }
+    example: blue
+  highlight_color:
+    description: Highlight color for selected text.
+    domain: NSGlobalDomain
+    key: AppleHighlightColor
+    type: string
+    map:
+      blue: 0.698039 0.843137 1.000000 Blue
+      purple: 0.968627 0.831373 1.000000 Purple
+      pink: 1.000000 0.749020 0.823529 Pink
+      red: 1.000000 0.733333 0.721569 Red
+      orange: 1.000000 0.874510 0.701961 Orange
+      yellow: 1.000000 0.937255 0.690196 Yellow
+      green: 0.752941 0.964706 0.678431 Green
+      graphite: 0.847059 0.847059 0.862745 Graphite
+    example: purple
+  sidebar_icon_size:
+    description: Size of the icons in sidebars.
+    domain: NSGlobalDomain
+    key: NSTableViewDefaultSizeMode
+    type: string
+    map: { small: 1, medium: 2, large: 3 }
+    example: medium
+  show_scrollbars:
+    description: When scroll bars are shown.
+    domain: NSGlobalDomain
+    key: AppleShowScrollBars
+    type: string
+    map: { automatic: Automatic, when_scrolling: WhenScrolling, always: Always }
+    example: always
+  scrollbar_click_jumps:
+    description: Clicking in the scroll bar jumps to the spot that is clicked (instead of the next page).
+    domain: NSGlobalDomain
+    key: AppleScrollerPagingBehavior
+    type: bool
+    example: true
+  reduce_transparency:
+    description: Reduce transparency (Accessibility).
+    domain: com.apple.universalaccess
+    key: reduceTransparency
+    type: bool
+    example: true
+  reduce_motion:
+    description: Reduce motion (Accessibility).
+    domain: com.apple.universalaccess
+    key: reduceMotion
+    type: bool
+    example: true
+
+windows:
+  titlebar_double_click:
+    description: Action when double-clicking a window's title bar.
+    domain: NSGlobalDomain
+    key: AppleActionOnDoubleClick
+    type: string
+    map: { zoom: Maximize, fill: Fill, minimize: Minimize, none: None }
+    example: minimize
+  prefer_tabs:
+    description: Prefer tabs when opening documents.
+    domain: NSGlobalDomain
+    key: AppleWindowTabbingMode
+    type: string
+    map: { never: manual, in_full_screen: fullscreen, always: always }
+    example: always
+  restore_on_reopen:
+    description: Restore the windows of an application when it is opened again (inverse of "Close windows when quitting an application").
+    domain: NSGlobalDomain
+    key: NSQuitAlwaysKeepsWindows
+    type: bool
+    example: true
+  ask_to_keep_changes:
+    description: Ask to keep changes when closing documents.
+    domain: NSGlobalDomain
+    key: NSCloseAlwaysConfirmsChanges
+    type: bool
+    example: true
+  expand_save_panel:
+    description: Show the expanded save dialog by default.
+    type: bool
+    targets:
+      - { domain: NSGlobalDomain, key: NSNavPanelExpandedStateForSaveMode }
+      - { domain: NSGlobalDomain, key: NSNavPanelExpandedStateForSaveMode2 }
+    example: true
+  expand_print_panel:
+    description: Show the expanded print dialog by default.
+    type: bool
+    targets:
+      - { domain: NSGlobalDomain, key: PMPrintingExpandedStateForPrint }
+      - { domain: NSGlobalDomain, key: PMPrintingExpandedStateForPrint2 }
+    example: true
+  save_to_icloud_by_default:
+    description: Save new documents to iCloud by default (false saves to the Mac).
+    domain: NSGlobalDomain
+    key: NSDocumentSaveNewDocumentsToCloud
+    type: bool
+    example: false
+  animations:
+    description: Animate opening and closing windows.
+    domain: NSGlobalDomain
+    key: NSAutomaticWindowAnimationsEnabled
+    type: bool
+    example: false
+  resize_time:
+    description: Duration of window resize animations in seconds (Cocoa applications).
+    domain: NSGlobalDomain
+    key: NSWindowResizeTime
+    type: float
+    example: 0.001
+  focus_ring_animation:
+    description: Animate the focus ring.
+    domain: NSGlobalDomain
+    key: NSUseAnimatedFocusRing
+    type: bool
+    example: false
+  spring_loading:
+    description: Spring-loaded folders open when an item is dragged onto them.
+    type: dict
+    domain: NSGlobalDomain
+    fields:
+      enabled: { key: com.apple.springing.enabled, type: bool }
+      delay: { key: com.apple.springing.delay, type: float, description: seconds }
+    example: { enabled: true, delay: 0.5 }
+  toolbar_title_hover_delay:
+    description: Delay in seconds until the document menu appears when hovering a window title.
+    domain: NSGlobalDomain
+    key: NSToolbarTitleViewRolloverDelay
+    type: float
+    example: 0
+
+desktop:
+  click_wallpaper_reveals_desktop:
+    description: Clicking the wallpaper moves all windows away (false - only in Stage Manager).
+    domain: com.apple.WindowManager
+    key: EnableStandardClickToShowDesktop
+    type: bool
+    example: false
+  stage_manager:
+    description: Stage Manager.
+    domain: com.apple.WindowManager
+    key: GloballyEnabled
+    type: bool
+    example: false
+  tiling_drag_to_edge:
+    description: Tile windows by dragging them to the edge of the screen.
+    domain: com.apple.WindowManager
+    key: EnableTilingByEdgeDrag
+    type: bool
+    example: true
+  tiling_option_key:
+    description: Tile windows by dragging them while holding the Option key.
+    domain: com.apple.WindowManager
+    key: EnableTilingOptionAccelerator
+    type: bool
+    example: true
+  tiled_window_margins:
+    description: Margins between tiled windows.
+    domain: com.apple.WindowManager
+    key: EnableTiledWindowMargins
+    type: bool
+    example: false
+  show_widgets:
+    description: Show widgets on the desktop.
+    type: bool
+    targets:
+      - { domain: com.apple.WindowManager, key: StandardHideWidgets, map: { true: false, false: true } }
+      - { domain: com.apple.WindowManager, key: StageManagerHideWidgets, map: { true: false, false: true } }
+    example: false
+  show_items:
+    description: Show desktop items (files, folders, drives) on the desktop.
+    domain: com.apple.WindowManager
+    key: StandardHideDesktopIcons
+    type: bool
+    map: { true: false, false: true }
+    example: true
+
+spaces:
+  rearrange_by_recent_use:
+    description: Automatically rearrange Spaces based on most recent use.
+    domain: com.apple.dock
+    key: mru-spaces
+    type: bool
+    restart: Dock
+    example: false
+  group_windows_by_app:
+    description: Group windows by application in Mission Control.
+    domain: com.apple.dock
+    key: expose-group-apps
+    type: bool
+    restart: Dock
+    example: true
+  separate_per_display:
+    description: Displays have separate Spaces.
+    domain: com.apple.spaces
+    key: spans-displays
+    type: bool
+    map: { true: false, false: true }
+    note: Takes effect after logging out.
+    example: true
+  switch_to_app_space:
+    description: When switching to an application, switch to a Space with open windows for the application.
+    domain: NSGlobalDomain
+    key: AppleSpacesSwitchOnActivate
+    type: bool
+    example: true
+  animation_duration:
+    description: Duration of the Mission Control animation in seconds.
+    domain: com.apple.dock
+    key: expose-animation-duration
+    type: float
+    restart: Dock
+    example: 0.1
+
+hot_corners:
+  top_left:
+    description: &hot_corner_description >-
+      Hot corner action and optional modifier key. Actions - none, mission_control, app_windows, desktop,
+      start_screensaver, disable_screensaver, display_sleep, launchpad, notification_center, lock_screen, quick_note.
+      Modifiers - none, shift, control, option, command.
+    type: dict
+    domain: com.apple.dock
+    fields:
+      action:
+        key: wvous-tl-corner
+        type: string
+        map: &hot_corner_actions
+          none: 1
+          mission_control: 2
+          app_windows: 3
+          desktop: 4
+          start_screensaver: 5
+          disable_screensaver: 6
+          display_sleep: 10
+          launchpad: 11
+          notification_center: 12
+          lock_screen: 13
+          quick_note: 14
+      modifier:
+        key: wvous-tl-modifier
+        type: string
+        map: &hot_corner_modifiers { none: 0, shift: 131072, control: 262144, option: 524288, command: 1048576 }
+    restart: Dock
+    example: { action: mission_control }
+  top_right:
+    description: *hot_corner_description
+    type: dict
+    domain: com.apple.dock
+    fields:
+      action: { key: wvous-tr-corner, type: string, map: *hot_corner_actions }
+      modifier: { key: wvous-tr-modifier, type: string, map: *hot_corner_modifiers }
+    restart: Dock
+    example: { action: notification_center }
+  bottom_left:
+    description: *hot_corner_description
+    type: dict
+    domain: com.apple.dock
+    fields:
+      action: { key: wvous-bl-corner, type: string, map: *hot_corner_actions }
+      modifier: { key: wvous-bl-modifier, type: string, map: *hot_corner_modifiers }
+    restart: Dock
+    example: { action: lock_screen, modifier: command }
+  bottom_right:
+    description: *hot_corner_description
+    type: dict
+    domain: com.apple.dock
+    fields:
+      action: { key: wvous-br-corner, type: string, map: *hot_corner_actions }
+      modifier: { key: wvous-br-modifier, type: string, map: *hot_corner_modifiers }
+    restart: Dock
+    example: { action: desktop }
 
 dock:
   autohide:
@@ -43,8 +332,118 @@ dock:
     type: bool
     restart: Dock
     example: false
+  magnification:
+    description: Magnify icons when hovering the Dock.
+    domain: com.apple.dock
+    key: magnification
+    type: bool
+    restart: Dock
+    example: true
+  magnification_size:
+    description: Size of magnified icons in points (16-128).
+    domain: com.apple.dock
+    key: largesize
+    type: float
+    restart: Dock
+    example: 64
+  position:
+    description: Position of the Dock on the screen.
+    domain: com.apple.dock
+    key: orientation
+    type: string
+    map: { left: left, bottom: bottom, right: right }
+    restart: Dock
+    example: bottom
+  minimize_effect:
+    description: Animation when minimizing windows.
+    domain: com.apple.dock
+    key: mineffect
+    type: string
+    map: { genie: genie, scale: scale, suck: suck }
+    restart: Dock
+    example: scale
+  minimize_into_app:
+    description: Minimize windows into the application icon.
+    domain: com.apple.dock
+    key: minimize-to-application
+    type: bool
+    restart: Dock
+    example: true
+  show_indicators:
+    description: Show indicators for open applications.
+    domain: com.apple.dock
+    key: show-process-indicators
+    type: bool
+    restart: Dock
+    example: true
+  hidden_apps_translucent:
+    description: Show icons of hidden applications translucent.
+    domain: com.apple.dock
+    key: showhidden
+    type: bool
+    restart: Dock
+    example: true
+  autohide_delay:
+    description: Delay in seconds before the hidden Dock appears.
+    domain: com.apple.dock
+    key: autohide-delay
+    type: float
+    restart: Dock
+    example: 0
+  autohide_duration:
+    description: Duration in seconds of the show/hide animation (default about 0.5).
+    domain: com.apple.dock
+    key: autohide-time-modifier
+    type: float
+    restart: Dock
+    example: 0.3
+  launch_animation:
+    description: Animate (bounce) opening applications.
+    domain: com.apple.dock
+    key: launchanim
+    type: bool
+    restart: Dock
+    example: false
+  scroll_to_open:
+    description: Scrolling up on a Dock icon shows the windows of the application.
+    domain: com.apple.dock
+    key: scroll-to-open
+    type: bool
+    restart: Dock
+    example: true
+  only_running_apps:
+    description: Show only running applications in the Dock.
+    domain: com.apple.dock
+    key: static-only
+    type: bool
+    restart: Dock
+    example: false
+  apps:
+    description: >-
+      Applications in the Dock, in this order. Replaces the current apps. Items are paths
+      (e.g. /Applications/Safari.app), `spacer` or `small_spacer`. Missing applications are skipped.
+    backend: dock_items
+    type: array
+    params: { section: apps }
+    example: [/System/Applications/Mail.app, spacer, /Applications/Safari.app]
+  others:
+    description: >-
+      Folders and files on the right side of the Dock, in this order. Replaces the current items.
+      Items are paths or dicts with path, display (stack, folder), view (auto, fan, grid, list) and
+      sort (name, added, modified, created, kind).
+    backend: dock_items
+    type: array
+    params: { section: others }
+    example: [{ path: ~/Downloads, display: stack, view: grid, sort: added }]
 
 finder:
+  show_all_files:
+    description: Show hidden files.
+    domain: com.apple.finder
+    key: AppleShowAllFiles
+    type: bool
+    restart: Finder
+    example: true
   show_pathbar:
     description: Show the path bar at the bottom of Finder windows.
     domain: com.apple.finder
@@ -56,13 +455,6 @@ finder:
     description: Show the status bar at the bottom of Finder windows.
     domain: com.apple.finder
     key: ShowStatusBar
-    type: bool
-    restart: Finder
-    example: true
-  show_all_files:
-    description: Show hidden files.
-    domain: com.apple.finder
-    key: AppleShowAllFiles
     type: bool
     restart: Finder
     example: true
@@ -94,19 +486,177 @@ finder:
       - { domain: com.apple.finder, key: "StandardViewSettings:IconViewSettings" }
     restart: Finder
     example: { icon_size: 64, grid_spacing: 54, arrange_by: grid }
+  list_view:
+    description: List view options. Only the given fields are changed.
+    type: dict
+    fields:
+      icon_size: { key: iconSize, type: int, description: 16 or 32 }
+      text_size: { key: textSize, type: int }
+      calculate_all_sizes: { key: calculateAllSizes, type: bool }
+      relative_dates: { key: useRelativeDates, type: bool }
+      show_icon_preview: { key: showIconPreview, type: bool }
+    # Finder reads ExtendedListViewSettingsV2 and rewrites ListViewSettings from it.
+    targets:
+      - { domain: com.apple.finder, key: "StandardViewSettings:ExtendedListViewSettingsV2" }
+      - { domain: com.apple.finder, key: "StandardViewSettings:ListViewSettings" }
+      - { domain: com.apple.finder, key: "FK_StandardViewSettings:ListViewSettings" }
+    restart: Finder
+    example: { icon_size: 16, calculate_all_sizes: true, relative_dates: false }
+  show_all_extensions:
+    description: Show all filename extensions.
+    domain: NSGlobalDomain
+    key: AppleShowAllExtensions
+    type: bool
+    restart: Finder
+    example: true
+  warn_on_extension_change:
+    description: Warn before changing a filename extension.
+    domain: com.apple.finder
+    key: FXEnableExtensionChangeWarning
+    type: bool
+    restart: Finder
+    example: false
+  warn_on_empty_trash:
+    description: Warn before emptying the trash.
+    domain: com.apple.finder
+    key: WarnOnEmptyTrash
+    type: bool
+    restart: Finder
+    example: false
+  remove_old_trash_items:
+    description: Remove items from the trash after 30 days.
+    domain: com.apple.finder
+    key: FXRemoveOldTrashItems
+    type: bool
+    restart: Finder
+    example: true
+  folders_first:
+    description: Keep folders on top when sorting by name.
+    type: dict
+    domain: com.apple.finder
+    fields:
+      windows: { key: _FXSortFoldersFirst, type: bool }
+      desktop: { key: _FXSortFoldersFirstOnDesktop, type: bool }
+    restart: Finder
+    example: { windows: true, desktop: true }
+  show_posix_path_in_title:
+    description: Show the full POSIX path in the window title.
+    domain: com.apple.finder
+    key: _FXShowPosixPathInTitle
+    type: bool
+    restart: Finder
+    example: true
+  search_scope:
+    description: Default scope when searching.
+    domain: com.apple.finder
+    key: FXDefaultSearchScope
+    type: string
+    map: { current_folder: SCcf, this_mac: SCev, previous: SCsp }
+    restart: Finder
+    example: current_folder
+  new_window_target:
+    description: >-
+      Location of new Finder windows. target - home, desktop, documents, computer, icloud, recents or folder;
+      path - file URL of the folder (required for target folder, e.g. file:///Users/me/Projects/).
+    type: dict
+    domain: com.apple.finder
+    fields:
+      target:
+        key: NewWindowTarget
+        type: string
+        map: { home: PfHm, desktop: PfDe, documents: PfDo, computer: PfCm, icloud: PfID, recents: PfAF, folder: PfLo }
+      path: { key: NewWindowTargetPath, type: string }
+    restart: Finder
+    example: { target: home }
+  open_folders_in_tabs:
+    description: Open folders in tabs instead of new windows.
+    domain: com.apple.finder
+    key: FinderSpawnTab
+    type: bool
+    restart: Finder
+    example: true
+  desktop_icons:
+    description: Items shown on the desktop.
+    type: dict
+    domain: com.apple.finder
+    fields:
+      hard_drives: { key: ShowHardDrivesOnDesktop, type: bool }
+      external_drives: { key: ShowExternalHardDrivesOnDesktop, type: bool }
+      servers: { key: ShowMountedServersOnDesktop, type: bool }
+      removable_media: { key: ShowRemovableMediaOnDesktop, type: bool }
+    restart: Finder
+    example: { hard_drives: false, external_drives: true, servers: true, removable_media: true }
+  show_recent_tags:
+    description: Show recent tags in the sidebar.
+    domain: com.apple.finder
+    key: ShowRecentTags
+    type: bool
+    restart: Finder
+    example: false
+  show_preview_pane:
+    description: Show the preview pane.
+    domain: com.apple.finder
+    key: ShowPreviewPane
+    type: bool
+    restart: Finder
+    example: true
+  info_panes_expanded:
+    description: Sections expanded by default in the Get Info window.
+    type: dict
+    domain: com.apple.finder
+    key: FXInfoPanesExpanded
+    fields:
+      general: { key: General, type: bool }
+      more_info: { key: MetaData, type: bool }
+      name_extension: { key: Name, type: bool }
+      comments: { key: Comments, type: bool }
+      open_with: { key: OpenWith, type: bool }
+      preview: { key: Preview, type: bool }
+      sharing_permissions: { key: Privileges, type: bool }
+    restart: Finder
+    example: { general: true, more_info: true, open_with: true, sharing_permissions: true }
+  show_library_folder:
+    description: Show the folder ~/Library.
+    backend: chflags
+    type: bool
+    params: { path: ~/Library }
+    example: true
+  show_volumes_folder:
+    description: Show the folder /Volumes.
+    backend: chflags
+    type: bool
+    params: { path: /Volumes, become: true }
+    example: true
+  quit_menu_item:
+    description: Show the menu item "Quit Finder".
+    domain: com.apple.finder
+    key: QuitMenuItem
+    type: bool
+    restart: Finder
+    example: true
+  animations:
+    description: Animations in Finder (e.g. opening Get Info).
+    domain: com.apple.finder
+    key: DisableAllAnimations
+    type: bool
+    map: { true: false, false: true }
+    restart: Finder
+    example: false
 
-input:
+keyboard:
   key_repeat_rate:
-    description: Key repeat interval while a key is held down (lower is faster, 2 = 30 ms). Takes effect after logout.
+    description: Key repeat interval while a key is held down (lower is faster, 2 = 30 ms).
     domain: NSGlobalDomain
     key: KeyRepeat
     type: int
+    note: Takes effect after logging out.
     example: 2
   initial_key_repeat_delay:
-    description: Delay until key repeat starts (lower is shorter, 15 = 225 ms). Takes effect after logout.
+    description: Delay until key repeat starts (lower is shorter, 15 = 225 ms).
     domain: NSGlobalDomain
     key: InitialKeyRepeat
     type: int
+    note: Takes effect after logging out.
     example: 15
   press_and_hold:
     description: Show the accent menu when holding a key (false enables key repeat instead).
@@ -114,6 +664,173 @@ input:
     key: ApplePressAndHoldEnabled
     type: bool
     example: false
+  navigation:
+    description: Use keyboard navigation to move focus between all controls (Tab key).
+    domain: NSGlobalDomain
+    key: AppleKeyboardUIMode
+    type: bool
+    map: { true: 2, false: 0 }
+    example: true
+  fn_key_action:
+    description: Action of the fn/globe key.
+    domain: com.apple.HIToolbox
+    key: AppleFnUsageType
+    type: string
+    map: { nothing: 0, change_input_source: 1, emoji: 2, dictation: 3 }
+    example: emoji
+  standard_function_keys:
+    description: Use F1, F2, etc. as standard function keys.
+    domain: NSGlobalDomain
+    key: com.apple.keyboard.fnState
+    type: bool
+    example: false
+
+text:
+  auto_correct:
+    description: Correct spelling automatically.
+    type: bool
+    targets:
+      - { domain: NSGlobalDomain, key: NSAutomaticSpellingCorrectionEnabled }
+      - { domain: NSGlobalDomain, key: WebAutomaticSpellingCorrectionEnabled }
+    example: false
+  smart_quotes:
+    description: Use smart quotes.
+    domain: NSGlobalDomain
+    key: NSAutomaticQuoteSubstitutionEnabled
+    type: bool
+    example: false
+  smart_dashes:
+    description: Use smart dashes.
+    domain: NSGlobalDomain
+    key: NSAutomaticDashSubstitutionEnabled
+    type: bool
+    example: false
+  auto_capitalize:
+    description: Capitalize words automatically.
+    domain: NSGlobalDomain
+    key: NSAutomaticCapitalizationEnabled
+    type: bool
+    example: false
+  double_space_period:
+    description: Add a period with a double-space.
+    domain: NSGlobalDomain
+    key: NSAutomaticPeriodSubstitutionEnabled
+    type: bool
+    example: false
+  inline_predictions:
+    description: Show inline predictive text.
+    domain: NSGlobalDomain
+    key: NSAutomaticInlinePredictionEnabled
+    type: bool
+    example: false
+  continuous_spell_checking:
+    description: Check spelling while typing.
+    domain: NSGlobalDomain
+    key: NSAllowContinuousSpellChecking
+    type: bool
+    example: false
+
+trackpad:
+  tap_to_click:
+    description: Tap to click.
+    type: bool
+    targets:
+      - { domain: com.apple.AppleMultitouchTrackpad, key: Clicking }
+      - { domain: com.apple.driver.AppleBluetoothMultitouch.trackpad, key: Clicking }
+      - { domain: NSGlobalDomain, key: com.apple.mouse.tapBehavior, map: { true: 1, false: 0 } }
+      - { domain: NSGlobalDomain, host: currentHost, key: com.apple.mouse.tapBehavior, map: { true: 1, false: 0 } }
+    note: Takes effect after logging out.
+    example: true
+  three_finger_drag:
+    description: Drag with three fingers.
+    type: bool
+    targets:
+      - { domain: com.apple.AppleMultitouchTrackpad, key: TrackpadThreeFingerDrag }
+      - { domain: com.apple.driver.AppleBluetoothMultitouch.trackpad, key: TrackpadThreeFingerDrag }
+    note: Takes effect after logging out.
+    example: true
+  secondary_click:
+    description: Secondary click.
+    type: string
+    targets:
+      - domain: com.apple.AppleMultitouchTrackpad
+        key: TrackpadRightClick
+        map: &secondary_right { two_fingers: true, bottom_right_corner: false, bottom_left_corner: false, disabled: false }
+      - domain: com.apple.AppleMultitouchTrackpad
+        key: TrackpadCornerSecondaryClick
+        map: &secondary_corner { two_fingers: 0, bottom_right_corner: 2, bottom_left_corner: 1, disabled: 0 }
+      - { domain: com.apple.driver.AppleBluetoothMultitouch.trackpad, key: TrackpadRightClick, map: *secondary_right }
+      - { domain: com.apple.driver.AppleBluetoothMultitouch.trackpad, key: TrackpadCornerSecondaryClick, map: *secondary_corner }
+    note: Takes effect after logging out.
+    example: two_fingers
+  tracking_speed:
+    description: Tracking speed of the trackpad (0-3).
+    domain: NSGlobalDomain
+    key: com.apple.trackpad.scaling
+    type: float
+    example: 1.5
+  force_click:
+    description: Force click and haptic feedback (look up with a firm click).
+    domain: NSGlobalDomain
+    key: com.apple.trackpad.forceClick
+    type: bool
+    example: true
+
+mouse:
+  tracking_speed:
+    description: Tracking speed of the mouse (0-3).
+    domain: NSGlobalDomain
+    key: com.apple.mouse.scaling
+    type: float
+    example: 1.5
+
+input:
+  natural_scrolling:
+    description: Natural scrolling direction (mouse and trackpad).
+    domain: NSGlobalDomain
+    key: com.apple.swipescrolldirection
+    type: bool
+    note: Takes effect after logging out.
+    example: true
+
+screenshots:
+  location:
+    description: Folder where screenshots are saved (absolute path).
+    domain: com.apple.screencapture
+    key: location
+    type: string
+    restart: SystemUIServer
+    example: /Users/me/Pictures/Screenshots
+  format:
+    description: File format of screenshots.
+    domain: com.apple.screencapture
+    key: type
+    type: string
+    map: { png: png, jpg: jpg, heic: heic, pdf: pdf, tiff: tiff }
+    restart: SystemUIServer
+    example: png
+  window_shadow:
+    description: Include the window shadow in screenshots of windows.
+    domain: com.apple.screencapture
+    key: disable-shadow
+    type: bool
+    map: { true: false, false: true }
+    restart: SystemUIServer
+    example: false
+  show_thumbnail:
+    description: Show the floating thumbnail after taking a screenshot.
+    domain: com.apple.screencapture
+    key: show-thumbnail
+    type: bool
+    restart: SystemUIServer
+    example: false
+  include_date:
+    description: Include date and time in the file name.
+    domain: com.apple.screencapture
+    key: include-date
+    type: bool
+    restart: SystemUIServer
+    example: true
 
 screensaver:
   idle_time:
@@ -123,6 +840,115 @@ screensaver:
     key: idleTime
     type: int
     example: 300
+  module:
+    description: Screen saver to use, e.g. a third-party screen saver. name - display name, path - path of the .saver bundle.
+    type: dict
+    domain: com.apple.screensaver
+    host: currentHost
+    key: moduleDict
+    fields:
+      name: { key: moduleName, type: string }
+      path: { key: path, type: string }
+    fixed: { type: 0 }
+    example: { name: Fliqlo, path: /Users/me/Library/Screen Savers/Fliqlo.saver }
+
+menubar:
+  autohide:
+    description: Automatically hide and show the menu bar.
+    domain: NSGlobalDomain
+    key: _HIHideMenuBar
+    type: bool
+    example: false
+  clock:
+    description: >-
+      Clock in the menu bar. show_date - when_space_allows, always or never.
+      24-hour time follows the region settings.
+    type: dict
+    domain: com.apple.menuextra.clock
+    fields:
+      show_date:
+        key: ShowDate
+        type: string
+        map: { when_space_allows: 0, always: 1, never: 2 }
+      show_day_of_week: { key: ShowDayOfWeek, type: bool }
+      show_am_pm: { key: ShowAMPM, type: bool }
+      show_seconds: { key: ShowSeconds, type: bool }
+      analog: { key: IsAnalog, type: bool }
+      flash_separators: { key: FlashDateSeparators, type: bool }
+    restart: ControlCenter
+    example: { show_date: always, show_day_of_week: true, show_seconds: false }
+  battery_percentage:
+    description: Show the battery level in percent.
+    domain: com.apple.controlcenter
+    host: currentHost
+    key: BatteryShowPercentage
+    type: bool
+    restart: ControlCenter
+    example: true
+
+sound:
+  startup_chime:
+    description: Play the sound on startup.
+    backend: nvram
+    type: bool
+    params: { name: StartupMute }
+    map: { true: "%00", false: "%01" }
+    example: false
+  ui_sounds:
+    description: Play user interface sound effects.
+    domain: NSGlobalDomain
+    key: com.apple.sound.uiaudio.enabled
+    type: bool
+    map: { true: 1, false: 0 }
+    example: false
+  volume_feedback:
+    description: Play feedback when the volume is changed.
+    domain: NSGlobalDomain
+    key: com.apple.sound.beep.feedback
+    type: bool
+    map: { true: 1, false: 0 }
+    example: false
+
+power:
+  display_sleep:
+    description: Turn off the display after this many minutes of inactivity (0 = never). All power sources.
+    backend: pmset
+    type: int
+    params: { setting: displaysleep }
+    example: 10
+  system_sleep:
+    description: Put the computer to sleep after this many minutes of inactivity (0 = never). All power sources.
+    backend: pmset
+    type: int
+    params: { setting: sleep }
+    example: 0
+  wake_on_network:
+    description: Wake for network access.
+    backend: pmset
+    type: bool
+    map: { true: 1, false: 0 }
+    params: { setting: womp }
+    example: true
+  power_nap:
+    description: Power Nap.
+    backend: pmset
+    type: bool
+    map: { true: 1, false: 0 }
+    params: { setting: powernap }
+    example: false
+  low_power_mode:
+    description: Low power mode.
+    backend: pmset
+    type: bool
+    map: { true: 1, false: 0 }
+    params: { setting: lowpowermode }
+    example: false
+  hibernate_mode:
+    description: Hibernate mode (0 = RAM only, 3 = RAM and disk, 25 = disk only).
+    backend: pmset
+    type: int
+    params: { setting: hibernatemode }
+    example: 3
 
 system:
   hostname:
@@ -132,3 +958,194 @@ system:
     backend: scutil
     type: string
     example: mh-mbp
+  timezone:
+    description: Time zone, see `sudo systemsetup -listtimezones`.
+    backend: systemsetup
+    type: string
+    params: { read: -gettimezone, write: -settimezone, prefix: "Time Zone: " }
+    example: Europe/Berlin
+  remote_login:
+    description: Remote Login (SSH). Turning it off on a host managed over SSH ends the connection.
+    backend: systemsetup
+    type: bool
+    map: { true: "On", false: "Off" }
+    params: { read: -getremotelogin, write: -setremotelogin, prefix: "Remote Login: " }
+    example: true
+  dsstore_on_network:
+    description: Create .DS_Store files on network volumes.
+    domain: com.apple.desktopservices
+    key: DSDontWriteNetworkStores
+    type: bool
+    map: { true: false, false: true }
+    example: false
+  dsstore_on_usb:
+    description: Create .DS_Store files on USB volumes.
+    domain: com.apple.desktopservices
+    key: DSDontWriteUSBStores
+    type: bool
+    map: { true: false, false: true }
+    example: false
+  crash_reporter_dialog:
+    description: Crash reporter dialog (basic, developer with details, none).
+    domain: com.apple.CrashReporter
+    key: DialogType
+    type: string
+    map: { basic: basic, developer: developer, none: none }
+    example: developer
+  photos_open_on_device:
+    description: Open Photos automatically when a device (iPhone, camera) is connected.
+    domain: com.apple.ImageCapture
+    host: currentHost
+    key: disableHotPlug
+    type: bool
+    map: { true: false, false: true }
+    example: false
+  time_machine_offer_new_disks:
+    description: Time Machine offers new disks for backup.
+    domain: com.apple.TimeMachine
+    key: DoNotOfferNewDisksForBackup
+    type: bool
+    map: { true: false, false: true }
+    example: false
+  software_update:
+    description: Automatic software updates (system-wide).
+    type: dict
+    domain: com.apple.SoftwareUpdate
+    user: anyUser
+    fields:
+      check: { key: AutomaticCheckEnabled, type: bool, description: check for updates }
+      download: { key: AutomaticDownload, type: bool, description: download new updates }
+      install_macos: { key: AutomaticallyInstallMacOSUpdates, type: bool, description: install macOS updates }
+      install_security: { key: [CriticalUpdateInstall, ConfigDataInstall], type: bool, description: install security responses and system files }
+      install_apps: { domain: com.apple.commerce, key: AutoUpdate, type: bool, description: install App Store app updates }
+    example: { check: true, download: true, install_macos: false, install_security: true, install_apps: true }
+  quarantine:
+    description: Warn before opening applications downloaded from the internet (quarantine).
+    domain: com.apple.LaunchServices
+    key: LSQuarantine
+    type: bool
+    example: true
+
+default_apps:
+  handlers:
+    description: >-
+      Default application per file type. Keys are filename extensions (md), uniform type identifiers
+      (public.html) or URL schemes with a trailing colon (mailto:). Values are bundle identifiers.
+    backend: default_apps
+    type: dict
+    example: { md: com.apple.TextEdit, "mailto:": com.apple.mail }
+
+safari:
+  show_full_url:
+    description: Show the full website address in the address bar.
+    domain: com.apple.Safari
+    key: ShowFullURLInSmartSearchField
+    type: bool
+    restart: Safari
+    example: true
+  open_safe_downloads:
+    description: Open "safe" files after downloading.
+    domain: com.apple.Safari
+    key: AutoOpenSafeDownloads
+    type: bool
+    restart: Safari
+    example: false
+  show_status_bar:
+    description: Show the status bar (shows the address of a link when hovering it).
+    domain: com.apple.Safari
+    key: ShowOverlayStatusBar
+    type: bool
+    restart: Safari
+    example: true
+  developer_features:
+    description: Show features for web developers (Develop menu, Web Inspector).
+    type: bool
+    targets:
+      - { domain: com.apple.Safari, key: IncludeDevelopMenu }
+      - { domain: com.apple.Safari, key: WebKitDeveloperExtrasEnabledPreferenceKey }
+      - { domain: com.apple.Safari, key: "com.apple.Safari.ContentPageGroupIdentifier.WebKit2DeveloperExtrasEnabled" }
+    restart: Safari
+    example: true
+  autofill_passwords:
+    description: AutoFill user names and passwords.
+    domain: com.apple.Safari
+    key: AutoFillPasswords
+    type: bool
+    restart: Safari
+    example: false
+  show_favorites_bar:
+    description: Show the favorites bar.
+    type: bool
+    targets:
+      - { domain: com.apple.Safari, key: ShowFavoritesBar }
+      - { domain: com.apple.Safari, key: ShowFavoritesBar-v2 }
+    restart: Safari
+    example: true
+  find_word_starts_only:
+    description: Find on page matches only the beginning of words.
+    domain: com.apple.Safari
+    key: FindOnPageMatchesWordStartsOnly
+    type: bool
+    restart: Safari
+    example: false
+
+mail:
+  copy_addresses_with_name:
+    description: Include the name when copying email addresses.
+    domain: com.apple.mail
+    key: AddressesIncludeNameOnPasteboard
+    type: bool
+    restart: Mail
+    example: false
+  threading:
+    description: Organize messages by conversation.
+    domain: com.apple.mail
+    key: ThreadingDefault
+    type: bool
+    restart: Mail
+    example: true
+
+textedit:
+  plain_text:
+    description: Create new documents as plain text.
+    domain: com.apple.TextEdit
+    key: RichText
+    type: bool
+    map: { true: 0, false: 1 }
+    restart: TextEdit
+    example: true
+  encoding_utf8:
+    description: Use UTF-8 to open and save plain text files.
+    type: bool
+    targets:
+      - { domain: com.apple.TextEdit, key: PlainTextEncoding, map: { true: 4 } }
+      - { domain: com.apple.TextEdit, key: PlainTextEncodingForWrite, map: { true: 4 } }
+    restart: TextEdit
+    example: true
+
+terminal:
+  secure_keyboard_entry:
+    description: Secure keyboard entry in Terminal.app.
+    domain: com.apple.Terminal
+    key: SecureKeyboardEntry
+    type: bool
+    example: true
+
+activity_monitor:
+  show_processes:
+    description: Processes shown in Activity Monitor.
+    domain: com.apple.ActivityMonitor
+    key: ShowCategory
+    type: string
+    map: { all: 100, all_hierarchically: 101, mine: 102, system: 103, other_users: 104, active: 105, inactive: 106, windowed: 107 }
+    restart: Activity Monitor
+    example: all
+
+disk_utility:
+  show_all_devices:
+    description: Show all devices in the sidebar (not only volumes).
+    domain: com.apple.DiskUtility
+    key: SidebarShowAllDevices
+    type: bool
+    restart: Disk Utility
+    example: true

@@ -1,0 +1,25 @@
+---
+# Backend systemsetup: entries: system.timezone, system.remote_login
+- name: System setup - Read current values
+  ansible.builtin.command:
+    argv: [systemsetup, "{{ item.params.read }}"]
+  become: true
+  loop: "{{ __macos_plan.backends.systemsetup }}"
+  loop_control:
+    label: "{{ item.name }}"
+  register: __macos_systemsetup_current
+  changed_when: false
+  check_mode: false
+
+# Runs in check mode too, but executes /usr/bin/true instead, so the change is reported.
+# -f skips the confirmation prompt when turning off remote login.
+- name: System setup - Set values
+  ansible.builtin.command:
+    argv: "{{ ansible_check_mode | ternary(['/usr/bin/true'], ['systemsetup', '-f', item.item.params.write, item.item.value | string]) }}"
+  become: true
+  check_mode: false
+  changed_when: true
+  loop: "{{ __macos_systemsetup_current.results }}"
+  loop_control:
+    label: "{{ item.item.name }} = {{ item.item.value }}"
+  when: (item.stdout | trim | replace(item.item.params.prefix, '') | lower) != (item.item.value | string | lower)

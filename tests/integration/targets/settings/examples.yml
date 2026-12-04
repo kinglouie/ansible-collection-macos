@@ -1,0 +1,14 @@
+---
+# Applies the example value of every catalog entry.
+- name: Apply all catalog examples
+  hosts: vm
+  gather_facts: false
+  vars:
+    __catalog: "{{ lookup('ansible.builtin.file', playbook_dir ~ '/../../../../roles/settings/vars/catalog.yml') | from_yaml }}"
+    # Keep the host name (mDNS name of the VM) and SSH, use a screenshot folder that exists.
+    __overrides:
+      system: { hostname: mh-vm, remote_login: true }
+      screenshots: { location: "/Users/{{ ansible_user }}/Desktop" }
+    macos_settings: "{{ __catalog | kinglouie.macos.catalog_examples | combine(__overrides, recursive=true) }}"
+  roles:
+    - role: kinglouie.macos.settings

@@ -53,8 +53,9 @@ from ansible_collections.kinglouie.macos.plugins.module_utils.prefs_tree import 
 )
 
 ENTRY_KEYS = {"backend", "description", "type", "domain", "key", "host", "user", "targets", "restart",
-              "map", "fields", "params", "example", "since"}
-TARGET_KEYS = {"domain", "key", "host", "user"}
+              "map", "fields", "fixed", "params", "example", "since", "note"}
+TARGET_KEYS = {"domain", "key", "host", "user", "type", "map"}
+FIELD_KEYS = {"key", "type", "map", "domain", "host", "user", "description"}
 PREF_DEFAULTS = {"host": "anyHost", "user": "currentUser"}
 RAW_KEYS = {"domain", "values", "host", "user", "restart", "state", "container"}
 
@@ -96,7 +97,7 @@ def _targets(entry, name):
     if targets is None:
         if "domain" not in entry or "key" not in entry:
             raise AnsibleFilterError("catalog: %s needs domain and key or targets" % name)
-        targets = [{k: entry[k] for k in TARGET_KEYS if k in entry}]
+        targets = [{k: entry[k] for k in ("domain", "key", "host", "user") if k in entry}]
     result = []
     for t in targets:
         unknown = set(t) - TARGET_KEYS
@@ -117,11 +118,7 @@ def _convert(entry, value, name):
     """Cast a user value according to the catalog entry. Raises TreeError."""
     type_name = entry.get("type")
     if type_name == "dict" and "fields" in entry:
-        if not isinstance(value, dict):
-            raise TreeError("expected a dict with the fields %s" % ", ".join(sorted(entry["fields"])))
-        unknown = set(value) - set(entry["fields"])
-        if unknown:
-            raise TreeError("unknown fields %s, allowed: %s" % (", ".join(sorted(unknown)), ", ".join(sorted(entry["fields"]))))
+        _check_fields(entry, value)
         result = {}
         for field, fval in value.items():
             fdef = entry["fields"][field]
@@ -129,6 +126,7 @@ def _convert(entry, value, name):
                 result[fdef.get("key", field)] = _convert(fdef, fval, "%s.%s" % (name, field))
             except TreeError as e:
                 raise TreeError("field %s: %s" % (field, e))
+        result.update(entry.get("fixed", {}))
         return result
     converted = cast(value, type_name) if type_name in TYPES else value
     if "map" in entry:
@@ -139,6 +137,55 @@ def _convert(entry, value, name):
             raise TreeError("allowed values: %s" % ", ".join(repr(k) for k in mapping))
         converted = lookup[key]
     return converted
+
+
+def _check_fields(entry, value):
+    if not isinstance(value, dict):
+        raise TreeError("expected a dict with the fields %s" % ", ".join(sorted(entry["fields"])))
+    unknown = set(value) - set(entry["fields"])
+    if unknown:
+        raise TreeError("unknown fields %s, allowed: %s" % (", ".join(sorted(unknown)), ", ".join(sorted(entry["fields"]))))
+
+
+def _pref_writes(entry, value, name):
+    """List of (domain, host, user, key parts, value) a pref entry writes. Raises TreeError."""
+    base = dict(PREF_DEFAULTS)
+    base.update({k: entry[k] for k in ("domain", "host", "user") if k in entry})
+
+    # Fields with their own top-level keys (entry without key/targets), e.g. hot corners or the menu bar clock.
+    if "fields" in entry and "key" not in entry and "targets" not in entry:
+        _check_fields(entry, value)
+        writes = []
+        for field, fval in value.items():
+            fdef = entry["fields"][field]
+            unknown = set(fdef) - FIELD_KEYS
+            if unknown:
+                raise AnsibleFilterError("catalog: %s.%s has unknown keys %s" % (name, field, sorted(unknown)))
+            try:
+                converted = _convert(fdef, fval, "%s.%s" % (name, field))
+            except TreeError as e:
+                raise TreeError("field %s: %s" % (field, e))
+            target = dict(base)
+            target.update({k: fdef[k] for k in ("domain", "host", "user") if k in fdef})
+            if "domain" not in target:
+                raise AnsibleFilterError("catalog: %s needs a domain" % name)
+            for key in _as_list(fdef.get("key", field)):
+                writes.append((target["domain"], target["host"], target["user"], split_key(key), converted))
+        for key, fixed in entry.get("fixed", {}).items():
+            writes.append((base["domain"], base["host"], base["user"], split_key(key), fixed))
+        return writes
+
+    converted = _convert(entry, value, name)
+    writes = []
+    for t in _targets(entry, name):
+        tval = converted
+        if "type" in t or "map" in t:
+            tdef = {"type": t.get("type", entry.get("type"))}
+            if "map" in t:
+                tdef["map"] = t["map"]
+            tval = _convert(tdef, value, name)
+        writes.append((t["domain"], t["host"], t["user"], t["parts"], tval))
+    return writes
 
 
 def _nest(parts, value):
@@ -214,12 +261,12 @@ def settings_plan(settings, catalog, preferences=None):
             raise AnsibleFilterError("catalog: %s has unknown keys %s" % (name, sorted(unknown)))
         backend = entry.get("backend", "pref")
         try:
-            converted = _convert(entry, value, name)
             if backend == "pref":
-                for t in _targets(entry, name):
-                    plan.add_pref(t["domain"], t["host"], t["user"], t["parts"], copy.deepcopy(converted),
-                                  entry.get("restart"), name, replace=entry.get("type") == "array")
+                for domain, host, user, parts, pval in _pref_writes(entry, value, name):
+                    plan.add_pref(domain, host, user, parts, copy.deepcopy(pval),
+                                  entry.get("restart"), name, replace=isinstance(pval, list))
             else:
+                converted = _convert(entry, value, name)
                 plan.backends.setdefault(backend, []).append(
                     dict(name=name, value=converted, params=entry.get("params", {}))
                 )
@@ -271,6 +318,20 @@ def catalog_entries(catalog, path=None):
     return result
 
 
+def catalog_examples(catalog):
+    """Return a settings tree with the example value of every catalog entry (for tests and docs)."""
+    result = {}
+    for item in catalog_entries(_plain(catalog)):
+        if "example" not in item:
+            continue
+        node = result
+        parts = item["name"].split(".")
+        for part in parts[:-1]:
+            node = node.setdefault(part, {})
+        node[parts[-1]] = item["example"]
+    return result
+
+
 class FilterModule:
     def filters(self):
-        return {"settings_plan": settings_plan}
+        return {"settings_plan": settings_plan, "catalog_examples": catalog_examples}

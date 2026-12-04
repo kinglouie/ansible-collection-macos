@@ -1,0 +1,10 @@
+---
+# Backend dock_items: entries: dock.apps, dock.others (one task: the Dock is restarted once)
+- name: Dock - Set items
+  kinglouie.macos.dock_items:
+    apps: "{{ __macos_dock.apps | default(omit) }}"
+    others: "{{ __macos_dock.others | default(omit) }}"
+  vars:
+    __macos_dock: >-
+      {{ dict(__macos_plan.backends.dock_items | map(attribute='params.section')
+              | zip(__macos_plan.backends.dock_items | map(attribute='value'))) }}

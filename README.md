@@ -9,7 +9,9 @@ Ansible Collection for configuring macOS (target: macOS 27 "Golden Gate").
 | Name | Type | Description |
 |------|------|-------------|
 | `kinglouie.macos.macos_pref` | module | Read/write/delete macOS preferences via the CFPreferences API, including nested values and deep merge |
-| `kinglouie.macos.settings` | role | macOS system settings (imported from ansible-role-macos, redesign in progress) |
+| `kinglouie.macos.dock_items` | module | Set the apps, folders and spacers in the Dock (no `dockutil` needed) |
+| `kinglouie.macos.default_apps` | module | Set default applications for file types and URL schemes (no `duti` needed, works on macOS 27) |
+| `kinglouie.macos.settings` | role | Named macOS settings from a documented catalog, only the given settings are applied |
 
 ## Requirements
 

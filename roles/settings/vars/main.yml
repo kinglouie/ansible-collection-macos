@@ -2,3 +2,9 @@
 # Backends with an implementation in tasks/backend_<name>.yml (pref is handled in preferences.yml).
 __macos_backends:
   - scutil
+  - systemsetup
+  - pmset
+  - nvram
+  - chflags
+  - dock_items
+  - default_apps

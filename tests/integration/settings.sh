@@ -30,4 +30,17 @@ out=$(ansible-playbook "$T/apply.yml" -e '{"macos_settings": {"dock": {"autohid"
 grep -q "dock.autohid: unknown setting" <<<"$out" || { echo "$out" | tail -20; fail "Error message missing"; }
 recap "$out"
 
+echo "== 6. All catalog examples"
+out=$(ansible-playbook "$T/examples.yml" 2>&1) || { echo "$out" | grep -E -A12 '^(fatal|failed):' | grep -v -i duplicate | tail -60; fail "Examples run"; }
+recap "$out"; [[ $(changed "$out") -gt 0 ]] || fail "Examples run made no changes"
+echo "$out" | grep -E '\[WARNING\]|not supported' || true
+
+echo "== 7. All catalog examples, second run (idempotent)"
+out=$(ansible-playbook "$T/examples.yml" --diff 2>&1) || { echo "$out" | tail -30; fail "Examples second run"; }
+recap "$out"; [[ $(changed "$out") -eq 0 ]] || { echo "$out" | grep -B2 -A20 '^changed:'; fail "Examples are not idempotent"; }
+
+echo "== 8. All catalog examples, check mode"
+out=$(ansible-playbook "$T/examples.yml" --check 2>&1) || { echo "$out" | tail -30; fail "Examples check mode"; }
+recap "$out"; [[ $(changed "$out") -eq 0 ]] || { echo "$out" | grep -B2 -A20 '^changed:'; fail "Check mode reports changes"; }
+
 echo "ALL TESTS PASSED"

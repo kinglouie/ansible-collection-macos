@@ -1,0 +1,26 @@
+---
+# Backend chflags: visibility of folders. Entries: finder.show_library_folder, finder.show_volumes_folder
+# value true = visible (nohidden), false = hidden.
+- name: Folder visibility - Read current flags
+  ansible.builtin.command:
+    argv: [stat, -f, "%Sf", "{{ item.params.path | expanduser }}"]
+  loop: "{{ __macos_plan.backends.chflags }}"
+  loop_control:
+    label: "{{ item.name }}"
+  register: __macos_chflags_current
+  changed_when: false
+  check_mode: false
+
+# Runs in check mode too, but executes /usr/bin/true instead, so the change is reported.
+- name: Folder visibility - Set flags
+  ansible.builtin.command:
+    argv: >-
+      {{ ansible_check_mode | ternary(['/usr/bin/true'],
+         ['chflags', item.item.value | ternary('nohidden', 'hidden'), item.item.params.path | expanduser]) }}
+  become: "{{ item.item.params.become | default(false) }}"
+  check_mode: false
+  changed_when: true
+  loop: "{{ __macos_chflags_current.results }}"
+  loop_control:
+    label: "{{ item.item.name }} = {{ item.item.value }}"
+  when: ('hidden' in item.stdout.split(',')) == (item.item.value | bool)

@@ -6,7 +6,7 @@ import unittest
 import yaml
 from ansible.errors import AnsibleFilterError
 
-from ansible_collections.kinglouie.macos.plugins.filter.settings_plan import catalog_entries, settings_plan
+from ansible_collections.kinglouie.macos.plugins.filter.settings_plan import catalog_entries, catalog_examples, settings_plan
 
 CATALOG = {
     "dock": {
@@ -39,6 +39,23 @@ CATALOG = {
         "show_full_name": {"description": "x", "domain": "com.apple.loginwindow", "user": "anyUser", "key": "SHOWFULLNAME", "type": "bool"},
     },
     "system": {"hostname": {"description": "x", "backend": "scutil", "type": "string"}},
+    "corner": {
+        # Per-field keys, field map, field domain override, key list and fixed keys.
+        "top_left": {"description": "x", "type": "dict", "domain": "com.apple.dock",
+                     "fields": {"action": {"key": "wvous-tl-corner", "type": "string", "map": {"desktop": 4}},
+                                "modifier": {"key": "wvous-tl-modifier", "type": "string", "map": {"none": 0}}}},
+        "updates": {"description": "x", "type": "dict", "domain": "com.apple.SoftwareUpdate",
+                    "fields": {"security": {"key": ["CriticalUpdateInstall", "ConfigDataInstall"], "type": "bool"},
+                               "apps": {"key": "AutoUpdate", "domain": "com.apple.commerce", "type": "bool"}}},
+        "module": {"description": "x", "type": "dict", "domain": "com.apple.screensaver", "host": "currentHost",
+                   "key": "moduleDict", "fields": {"name": {"key": "moduleName", "type": "string"}},
+                   "fixed": {"type": 0}},
+        # Target with its own type and map.
+        "style": {"description": "x", "type": "string",
+                  "targets": [{"domain": "NSGlobalDomain", "key": "AppleInterfaceStyle", "map": {"dark": "Dark"}},
+                              {"domain": "NSGlobalDomain", "key": "AppleInterfaceStyleSwitchesAutomatically",
+                               "map": {"dark": False, "auto": True}}]},
+    },
 }
 
 
@@ -131,6 +148,38 @@ class SettingsPlan(unittest.TestCase):
             settings_plan({}, CATALOG, [{"domain": "x"}])
         with self.assertRaises(AnsibleFilterError):
             settings_plan({}, CATALOG, [{"domain": "x", "values": {}, "bogus": 1}])
+
+
+class CatalogFeatures(unittest.TestCase):
+    def value(self, settings, domain, host="anyHost", user="currentUser"):
+        return calls_by_domain(settings_plan(settings, CATALOG))[(domain, host, user, None)]["value"]
+
+    def test_per_field_keys_with_map(self):
+        self.assertEqual(self.value({"corner": {"top_left": {"action": "desktop"}}}, "com.apple.dock"),
+                         {"wvous-tl-corner": 4})
+
+    def test_field_key_list_and_domain_override(self):
+        settings = {"corner": {"updates": {"security": True, "apps": False}}}
+        self.assertEqual(self.value(settings, "com.apple.SoftwareUpdate"),
+                         {"CriticalUpdateInstall": True, "ConfigDataInstall": True})
+        self.assertEqual(self.value(settings, "com.apple.commerce"), {"AutoUpdate": False})
+
+    def test_fixed(self):
+        self.assertEqual(self.value({"corner": {"module": {"name": "Flurry"}}}, "com.apple.screensaver", "currentHost"),
+                         {"moduleDict": {"moduleName": "Flurry", "type": 0}})
+
+    def test_target_maps(self):
+        self.assertEqual(self.value({"corner": {"style": "dark"}}, "NSGlobalDomain"),
+                         {"AppleInterfaceStyle": "Dark", "AppleInterfaceStyleSwitchesAutomatically": False})
+
+    def test_target_map_missing_value(self):
+        with self.assertRaises(AnsibleFilterError):
+            settings_plan({"corner": {"style": "light"}}, CATALOG)
+
+    def test_catalog_examples(self):
+        catalog = {"a": {"b": {"description": "x", "type": "bool", "example": True},
+                         "c": {"description": "x", "type": "int"}}}
+        self.assertEqual(catalog_examples(catalog), {"a": {"b": True}})
 
 
 class RealCatalog(unittest.TestCase):

@@ -1,0 +1,51 @@
+---
+argument_specs:
+  main:
+    short_description: Configure macOS settings
+    description:
+      - Applies only the settings that are given. There are no defaults, nothing else is changed.
+      - The available settings are listed in the README of the role, generated from vars/catalog.yml.
+    author: Matthias Hollerbach (@kinglouie)
+    options:
+      macos_settings:
+        type: dict
+        description:
+          - Named settings, grouped in sections, for example C(dock.autohide).
+          - Unknown names and wrong types abort the role before anything is changed.
+      macos_preferences:
+        type: list
+        elements: dict
+        description:
+          - Raw preferences that are not (yet) in the catalog. Written with C(kinglouie.macos.macos_pref).
+        options:
+          domain:
+            type: str
+            required: true
+            description: Preference domain, for example C(com.apple.dock) or C(NSGlobalDomain).
+          values:
+            type: dict
+            required: true
+            description: Top-level keys and values to write. Nested dicts are merged.
+          state:
+            type: str
+            choices: [merge, present]
+            default: merge
+            description: C(present) replaces each top-level value instead of merging it.
+          host:
+            type: str
+            choices: [anyHost, currentHost]
+            default: anyHost
+            description: C(currentHost) writes the ByHost preferences of this machine.
+          user:
+            type: str
+            choices: [currentUser, anyUser]
+            default: currentUser
+            description: C(anyUser) writes to /Library/Preferences (uses become).
+          container:
+            type: str
+            choices: [auto, never]
+            default: auto
+            description: Write preferences of sandboxed applications to their container.
+          restart:
+            type: raw
+            description: Application name or list of names to restart (killall) when the domain changed.

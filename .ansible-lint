@@ -1,0 +1,7 @@
+---
+profile: production
+exclude_paths:
+  - tests/output/
+skip_list:
+  # Variables of the role settings use the prefix macos_ instead of settings_ (decision E4/M4).
+  - var-naming[no-role-prefix]

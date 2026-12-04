@@ -1,0 +1,13 @@
+---
+- name: Prepare test domain with keys the role must not touch
+  hosts: vm
+  gather_facts: false
+  tasks:
+    - name: Seed test domain
+      ansible.builtin.shell: |
+        defaults delete io.kinglouie.settings-test 2>/dev/null || true
+        defaults -currentHost delete io.kinglouie.settings-test 2>/dev/null || true
+        defaults write io.kinglouie.settings-test untouched -string keep
+        defaults write io.kinglouie.settings-test nested -dict keep -int 1 changed -int 1
+        defaults write io.kinglouie.settings-test list -array a b
+      changed_when: false

@@ -1,0 +1,134 @@
+---
+# Settings catalog of the role kinglouie.macos.settings.
+#
+# Structure: sections (nested dicts) with entries as leaves. An entry is a dict with `backend` or `type`.
+# Entry keys:
+#   description  Text for the generated documentation (required).
+#   backend      pref (default) | scutil | ...  How the setting is applied.
+#   type         string | int | float | bool | dict | array. The user value is converted to this type.
+#                For type array the value replaces the current array, everything else is merged.
+#   map          Translates the (converted) user value, e.g. {icon: icnv}. Only the listed values are allowed.
+#   fields       For type dict: allowed fields, each with key (plist key) and type.
+#   example      Example value for the documentation.
+#   since        macOS version in which the entry was verified (from the M5 audit).
+# backend pref:
+#   domain, key  Target preference. key may be a nested path separated by ':'.
+#   host, user   anyHost/currentHost, currentUser/anyUser (anyUser runs with become).
+#   targets      List of {domain, key, host, user} if a setting writes more than one preference.
+#   restart      Application(s) restarted with killall when the preference changed.
+# other backends:
+#   params       Backend specific parameters.
+#
+# Documentation: roles/settings/README.md is generated from this file (tools/gen_settings_docs.py).
+
+dock:
+  autohide:
+    description: Automatically hide and show the Dock.
+    domain: com.apple.dock
+    key: autohide
+    type: bool
+    restart: Dock
+    example: true
+  tile_size:
+    description: Size of the Dock icons in points (16-128).
+    domain: com.apple.dock
+    key: tilesize
+    type: float
+    restart: Dock
+    example: 48
+  show_recents:
+    description: Show suggested and recent apps in the Dock.
+    domain: com.apple.dock
+    key: show-recents
+    type: bool
+    restart: Dock
+    example: false
+
+finder:
+  show_pathbar:
+    description: Show the path bar at the bottom of Finder windows.
+    domain: com.apple.finder
+    key: ShowPathbar
+    type: bool
+    restart: Finder
+    example: true
+  show_statusbar:
+    description: Show the status bar at the bottom of Finder windows.
+    domain: com.apple.finder
+    key: ShowStatusBar
+    type: bool
+    restart: Finder
+    example: true
+  show_all_files:
+    description: Show hidden files.
+    domain: com.apple.finder
+    key: AppleShowAllFiles
+    type: bool
+    restart: Finder
+    example: true
+  default_view_style:
+    description: View style of new Finder windows.
+    domain: com.apple.finder
+    key: FXPreferredViewStyle
+    type: string
+    map: { icon: icnv, list: Nlsv, column: clmv, gallery: glyv }
+    restart: Finder
+    example: column
+  icon_view:
+    description: Icon view options for the desktop and Finder windows. Only the given fields are changed.
+    type: dict
+    fields:
+      icon_size: { key: iconSize, type: float }
+      grid_spacing: { key: gridSpacing, type: float }
+      text_size: { key: textSize, type: float }
+      show_item_info: { key: showItemInfo, type: bool }
+      label_on_bottom: { key: labelOnBottom, type: bool }
+      show_icon_preview: { key: showIconPreview, type: bool }
+      arrange_by:
+        key: arrangeBy
+        type: string
+        map: { none: none, grid: grid, name: name, kind: kind, date_modified: dateModified, date_created: dateCreated, size: size, tags: label }
+    targets:
+      - { domain: com.apple.finder, key: "DesktopViewSettings:IconViewSettings" }
+      - { domain: com.apple.finder, key: "FK_StandardViewSettings:IconViewSettings" }
+      - { domain: com.apple.finder, key: "StandardViewSettings:IconViewSettings" }
+    restart: Finder
+    example: { icon_size: 64, grid_spacing: 54, arrange_by: grid }
+
+input:
+  key_repeat_rate:
+    description: Key repeat interval while a key is held down (lower is faster, 2 = 30 ms). Takes effect after logout.
+    domain: NSGlobalDomain
+    key: KeyRepeat
+    type: int
+    example: 2
+  initial_key_repeat_delay:
+    description: Delay until key repeat starts (lower is shorter, 15 = 225 ms). Takes effect after logout.
+    domain: NSGlobalDomain
+    key: InitialKeyRepeat
+    type: int
+    example: 15
+  press_and_hold:
+    description: Show the accent menu when holding a key (false enables key repeat instead).
+    domain: NSGlobalDomain
+    key: ApplePressAndHoldEnabled
+    type: bool
+    example: false
+
+screensaver:
+  idle_time:
+    description: Seconds of inactivity until the screen saver starts (0 = never).
+    domain: com.apple.screensaver
+    host: currentHost
+    key: idleTime
+    type: int
+    example: 300
+
+system:
+  hostname:
+    description: >-
+      Name of the computer. Sets ComputerName, HostName and LocalHostName (Bonjour name, characters
+      other than letters, digits and hyphens are replaced by hyphens).
+    backend: scutil
+    type: string
+    example: mh-mbp

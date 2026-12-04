@@ -1,0 +1,26 @@
+---
+macos_settings:
+  dock:
+    autohide: true
+    tile_size: 40
+  finder:
+    show_pathbar: true
+    default_view_style: column
+    icon_view:
+      icon_size: 72
+      arrange_by: grid
+  input:
+    key_repeat_rate: 2
+  screensaver:
+    idle_time: 600
+  system:
+    hostname: mh-vm   # Gleich lassen, sonst ändert sich der mDNS-Name der VM.
+
+macos_preferences:
+  - domain: io.kinglouie.settings-test
+    values:
+      nested: { changed: 2 }
+      list: [b, c]
+  - domain: io.kinglouie.settings-test
+    host: currentHost
+    values: { hostonly: true }

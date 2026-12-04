@@ -1,0 +1,31 @@
+---
+# Backend scutil: computer names. Entries: system.hostname
+- name: Hostname - Build desired names
+  ansible.builtin.set_fact:
+    __macos_scutil_names:
+      ComputerName: "{{ __macos_hostname }}"
+      HostName: "{{ __macos_hostname }}"
+      LocalHostName: "{{ __macos_hostname | regex_replace('[^A-Za-z0-9-]', '-') }}"
+  vars:
+    __macos_hostname: "{{ (__macos_plan.backends.scutil | selectattr('name', 'eq', 'system.hostname') | first).value }}"
+
+- name: Hostname - Read current names
+  ansible.builtin.command:
+    argv: [scutil, --get, "{{ item }}"]
+  loop: "{{ __macos_scutil_names.keys() | list }}"
+  register: __macos_scutil_current
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+# Runs in check mode too, but executes /usr/bin/true instead, so the change is reported.
+- name: Hostname - Set names
+  ansible.builtin.command:
+    argv: "{{ ansible_check_mode | ternary(['/usr/bin/true'], ['scutil', '--set', item.item, __macos_scutil_names[item.item]]) }}"
+  become: true
+  check_mode: false
+  changed_when: true
+  loop: "{{ __macos_scutil_current.results }}"
+  loop_control:
+    label: "{{ item.item }} = {{ __macos_scutil_names[item.item] }}"
+  when: item.rc != 0 or item.stdout != __macos_scutil_names[item.item]

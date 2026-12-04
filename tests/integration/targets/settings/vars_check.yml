@@ -1,0 +1,10 @@
+---
+# Andere Werte für den Check-Mode-Lauf: es muss "changed" gemeldet, aber nichts geschrieben werden.
+macos_settings:
+  dock:
+    autohide: false
+    tile_size: 64
+  finder:
+    icon_view: { icon_size: 32 }
+  system:
+    hostname: mh-vm-check

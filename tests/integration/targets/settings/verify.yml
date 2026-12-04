@@ -1,0 +1,45 @@
+---
+- name: Verify role kinglouie.macos.settings
+  hosts: vm
+  gather_facts: false
+  tasks:
+    - name: Read values
+      ansible.builtin.shell: "set -o pipefail && {{ item.value }}"
+      loop: "{{ checks | dict2items }}"
+      loop_control: { label: "{{ item.key }}" }
+      register: out
+      changed_when: false
+      vars:
+        checks:
+          autohide: defaults read com.apple.dock autohide
+          tilesize: defaults read com.apple.dock tilesize && defaults read-type com.apple.dock tilesize
+          pathbar: defaults read com.apple.finder ShowPathbar
+          view: defaults read com.apple.finder FXPreferredViewStyle
+          icon_desktop: defaults export com.apple.finder - | plutil -extract DesktopViewSettings.IconViewSettings json -o - -
+          icon_standard: defaults export com.apple.finder - | plutil -extract FK_StandardViewSettings.IconViewSettings json -o - -
+          keyrepeat: defaults read -g KeyRepeat
+          idle: defaults -currentHost read com.apple.screensaver idleTime
+          names: scutil --get ComputerName; scutil --get HostName; scutil --get LocalHostName
+          raw: defaults export io.kinglouie.settings-test - | plutil -convert json -o - -
+          raw_host: defaults -currentHost read io.kinglouie.settings-test hostonly
+
+    - name: Check values
+      ansible.builtin.assert:
+        that:
+          - r.autohide == '1'
+          - r.tilesize == '40\nType is float'
+          - r.pathbar == '1'
+          - r.view == 'clmv'
+          - (r.icon_desktop | from_json).iconSize == 72.0
+          - (r.icon_desktop | from_json).arrangeBy == 'grid'
+          - (r.icon_standard | from_json).iconSize == 72.0
+          - r.keyrepeat == '2'
+          - r.idle == '600'
+          - r.names == 'mh-vm\nmh-vm\nmh-vm'
+          - raw.untouched == 'keep'
+          - "raw.nested == {'keep': 1, 'changed': 2}"
+          - raw.list == ['a', 'b', 'c']
+          - r.raw_host == '1'
+      vars:
+        r: "{{ dict(out.results | map(attribute='item.key') | zip(out.results | map(attribute='stdout'))) }}"
+        raw: "{{ r.raw | from_json }}"

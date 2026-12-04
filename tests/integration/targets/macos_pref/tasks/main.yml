@@ -27,7 +27,7 @@
     - { k: empty, v: "" }
 
 - name: Export domain
-  ansible.builtin.shell: defaults export {{ d }} - | plutil -convert json -o - -
+  ansible.builtin.shell: set -o pipefail && defaults export {{ d }} - | plutil -convert json -o - -
   register: exp
   changed_when: false
 
@@ -107,7 +107,7 @@
   register: read_nested
 
 - name: Export domain
-  ansible.builtin.shell: defaults export {{ d }} - | plutil -convert json -o - -
+  ansible.builtin.shell: set -o pipefail && defaults export {{ d }} - | plutil -convert json -o - -
   register: exp
   changed_when: false
 
@@ -217,7 +217,7 @@
 
 # Die Domain enthält jetzt date/data, die plutil nicht als JSON ausgeben kann -> nur View exportieren.
 - name: Export View
-  ansible.builtin.shell: defaults export {{ d }} - | plutil -extract View json -o - -
+  ansible.builtin.shell: set -o pipefail && defaults export {{ d }} - | plutil -extract View json -o - -
   register: exp
   changed_when: false
 
@@ -237,17 +237,17 @@
       - flag_read.rc != 0
 
 # ------------------------------------------------------------------ errors
-- name: absent without key fails
+- name: Absent without key fails
   kinglouie.macos.macos_pref: { domain: "{{ d }}", state: absent }
   register: e1
   failed_when: e1 is not failed
 
-- name: null inside value fails
+- name: Null inside value fails
   kinglouie.macos.macos_pref: { domain: "{{ d }}", key: x, value: { a: null } }
   register: e2
   failed_when: e2 is not failed
 
-- name: descending into a scalar fails
+- name: Descending into a scalar fails
   kinglouie.macos.macos_pref: { domain: "{{ d }}", key: "a:b", value: 1 }
   register: e3
   failed_when: e3 is not failed
@@ -315,7 +315,7 @@
   register: au
   changed_when: false
 
-- name: anyUser without become fails
+- name: AnyUser without become fails
   kinglouie.macos.macos_pref: { domain: "{{ d }}", user: anyUser, key: global2, value: x }
   register: e4
   failed_when: e4 is not failed
@@ -348,7 +348,7 @@
   register: f2
 
 - name: Finder - export
-  ansible.builtin.shell: defaults export com.apple.finder - | plutil -extract FK_StandardViewSettings.IconViewSettings.iconSize raw -
+  ansible.builtin.shell: set -o pipefail && defaults export com.apple.finder - | plutil -extract FK_StandardViewSettings.IconViewSettings.iconSize raw -
   register: fexp
   changed_when: false
 

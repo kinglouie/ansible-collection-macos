@@ -1,0 +1,6 @@
+---
+- name: Apply role kinglouie.macos.settings
+  hosts: vm
+  gather_facts: false
+  roles:
+    - role: kinglouie.macos.settings

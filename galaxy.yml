@@ -9,6 +9,7 @@ description: Configure macOS with Ansible. Preferences module (macos_pref) and a
 license:
   - GPL-3.0-or-later
 tags:
+  - tools
   - macos
   - osx
   - preferences

@@ -1,0 +1,27 @@
+---
+# One macos_pref call per domain (state merge) plus single calls for values that replace (arrays, raw state present).
+- name: Preferences - Write
+  kinglouie.macos.macos_pref:
+    domain: "{{ item.domain }}"
+    key: "{{ item.key | default(omit) }}"
+    value: "{{ item.value }}"
+    state: "{{ item.state }}"
+    host: "{{ item.host }}"
+    user: "{{ item.user }}"
+    container: "{{ item.container }}"
+  become: "{{ item.user == 'anyUser' }}"
+  loop: "{{ __macos_plan.pref_calls }}"
+  loop_control:
+    label: "{{ item.domain }}{{ ' [' ~ item.host ~ ']' if item.host != 'anyHost' else '' }}: {{ item.sources | unique | join(', ') }}"
+  register: __macos_pref_results
+
+# Applications cache their preferences. Restart each affected application once.
+# killall fails if the application is not running, which is fine.
+- name: Preferences - Restart affected applications
+  ansible.builtin.command:
+    argv: ["{{ ansible_check_mode | ternary('/usr/bin/true', '/usr/bin/killall') }}", "{{ item }}"]
+  check_mode: false
+  loop: "{{ __macos_pref_results.results | selectattr('changed') | map(attribute='item.restart') | flatten | unique | sort }}"
+  register: __macos_restart
+  changed_when: __macos_restart.rc == 0
+  failed_when: false

@@ -81,6 +81,12 @@ class Resolve(unittest.TestCase):
         self.assertEqual(resolve_domain("/tmp/x.plist"), "/tmp/x")
         self.assertEqual(resolve_domain("~/x"), os.path.expanduser("~/x"))
 
+    def test_sandboxed_app_detection(self):
+        from ansible_collections.kinglouie.macos.plugins.module_utils.cfprefs import is_sandboxed_app
+        self.assertTrue(is_sandboxed_app("com.apple.TextEdit"))
+        self.assertFalse(is_sandboxed_app("com.apple.Terminal"))
+        self.assertFalse(is_sandboxed_app("io.kinglouie.does-not-exist"))
+
     def test_plain(self):
         self.assertEqual(resolve_domain("io.kinglouie.does-not-exist"), "io.kinglouie.does-not-exist")
 

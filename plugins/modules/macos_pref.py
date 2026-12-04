@@ -81,7 +81,9 @@ options:
   container:
     description:
       - V(auto) writes preferences of sandboxed applications to the application's container
-        if it exists (only for O(user=currentUser) and O(host=anyHost)).
+        (only for O(user=currentUser) and O(host=anyHost)). This also works for an installed
+        sandboxed application that was never launched. The container folder is prepared
+        and macOS adopts it on the first launch.
       - V(never) always uses C(~/Library/Preferences).
     type: str
     choices: [auto, never]

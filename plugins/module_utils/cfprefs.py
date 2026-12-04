@@ -126,11 +126,66 @@ def python_to_cf(value):
     return _Ref(ref)
 
 
+def _container_path(domain, home=None):
+    home = home or os.path.expanduser("~")
+    return os.path.join(home, "Library", "Containers", domain, "Data", "Library", "Preferences")
+
+
 def container_preferences_dir(domain, home=None):
     """Preferences directory of a sandboxed app's container, or None if the app has no container."""
-    home = home or os.path.expanduser("~")
-    path = os.path.join(home, "Library", "Containers", domain, "Data", "Library", "Preferences")
+    path = _container_path(domain, home)
     return path if os.path.isdir(path) else None
+
+
+_SANDBOXED = {}
+
+
+def is_sandboxed_app(bundle_id):
+    """True if an installed application with this bundle identifier has the app sandbox entitlement.
+
+    Uses LaunchServices and the Security framework (no subprocess). Any failure counts as not sandboxed.
+    """
+    if bundle_id not in _SANDBOXED:
+        try:
+            _SANDBOXED[bundle_id] = _app_sandbox_entitlement(bundle_id)
+        except (OSError, AttributeError, CFPrefsError):
+            _SANDBOXED[bundle_id] = False
+    return _SANDBOXED[bundle_id]
+
+
+def _app_sandbox_entitlement(bundle_id):
+    cf = _lib()
+    ref = ctypes.c_void_p
+    cs = ctypes.cdll.LoadLibrary(ctypes.util.find_library("CoreServices"))
+    sec = ctypes.cdll.LoadLibrary(ctypes.util.find_library("Security"))
+    cs.LSCopyApplicationURLsForBundleIdentifier.restype = ref
+    cs.LSCopyApplicationURLsForBundleIdentifier.argtypes = [ref, ref]
+    cf.CFArrayGetCount.restype = ctypes.c_long
+    cf.CFArrayGetCount.argtypes = [ref]
+    cf.CFArrayGetValueAtIndex.restype = ref
+    cf.CFArrayGetValueAtIndex.argtypes = [ref, ctypes.c_long]
+    cf.CFDictionaryGetValue.restype = ref
+    cf.CFDictionaryGetValue.argtypes = [ref, ref]
+    sec.SecStaticCodeCreateWithPath.restype = ctypes.c_int32
+    sec.SecStaticCodeCreateWithPath.argtypes = [ref, ctypes.c_uint32, ctypes.POINTER(ref)]
+    sec.SecCodeCopySigningInformation.restype = ctypes.c_int32
+    sec.SecCodeCopySigningInformation.argtypes = [ref, ctypes.c_uint32, ctypes.POINTER(ref)]
+    entitlements_key = ref.in_dll(sec, "kSecCodeInfoEntitlementsDict").value
+    kSecCSSigningInformation = 2
+
+    with _cfstring(bundle_id) as bid, _Ref(cs.LSCopyApplicationURLsForBundleIdentifier(bid, None)) as urls:
+        if not urls or cf.CFArrayGetCount(urls) == 0:
+            return False
+        code = ref()
+        if sec.SecStaticCodeCreateWithPath(cf.CFArrayGetValueAtIndex(urls, 0), 0, ctypes.byref(code)) != 0:
+            return False
+        with _Ref(code.value):
+            info = ref()
+            if sec.SecCodeCopySigningInformation(code, kSecCSSigningInformation, ctypes.byref(info)) != 0:
+                return False
+            with _Ref(info.value):
+                entitlements = cf_to_python(cf.CFDictionaryGetValue(info, entitlements_key)) or {}
+    return entitlements.get("com.apple.security.app-sandbox") is True
 
 
 def resolve_domain(domain, user="currentUser", host="anyHost", container="auto"):
@@ -140,7 +195,9 @@ def resolve_domain(domain, user="currentUser", host="anyHost", container="auto")
     - ``/path/to/file.plist`` or ``~/...`` -> absolute path without ``.plist``
     - sandboxed apps (e.g. com.apple.Safari) -> path to the plist in the app container.
       Without this, writes land in ~/Library/Preferences, which the app ignores.
-      ``defaults`` does the same redirect.
+      ``defaults`` does the same redirect, but only if the container exists. Here the container
+      path is also used for an installed sandboxed app that was never launched: macOS adopts the
+      prepared folder when it creates the container.
     """
     if domain in GLOBAL_DOMAIN_NAMES:
         return None
@@ -151,6 +208,8 @@ def resolve_domain(domain, user="currentUser", host="anyHost", container="auto")
         cdir = container_preferences_dir(domain)
         if cdir:
             return os.path.join(cdir, domain)
+        if is_sandboxed_app(domain):
+            return os.path.join(_container_path(domain), domain)
     return domain
 
 
@@ -207,6 +266,9 @@ class Preferences:
     def write(self, key, value):
         """Set a top-level key. ``None`` removes the key."""
         cf = _lib()
+        if self.resolved and self.resolved.startswith("/") and value is not None:
+            # e.g. the container of a sandboxed app that was never launched
+            os.makedirs(os.path.dirname(self.resolved), mode=0o700, exist_ok=True)
         owner, app = self._app()
         with owner, _cfstring(key) as k:
             # Always remove first: once the process has read the key, CFPreferences silently

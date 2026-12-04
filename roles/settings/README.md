@@ -80,7 +80,8 @@ The table is generated from [`vars/catalog.yml`](vars/catalog.yml) with `tools/g
 | `appearance.sidebar_icon_size` | `"small"` \| `"medium"` \| `"large"` | Size of the icons in sidebars. | `NSGlobalDomain` `NSTableViewDefaultSizeMode` | `"medium"` |
 | `appearance.show_scrollbars` | `"automatic"` \| `"when_scrolling"` \| `"always"` | When scroll bars are shown. | `NSGlobalDomain` `AppleShowScrollBars` | `"always"` |
 | `appearance.scrollbar_click_jumps` | bool | Clicking in the scroll bar jumps to the spot that is clicked (instead of the next page). | `NSGlobalDomain` `AppleScrollerPagingBehavior` | `true` |
-| `appearance.reduce_transparency` | bool | Reduce transparency (Accessibility). | `com.apple.universalaccess` `reduceTransparency` | `true` |
+| `appearance.liquid_glass` | float | Liquid Glass tint (slider in Appearance), from 0.0 (clear) to 1.0 (tinted). Has no visible effect while reduce_transparency is on. Moving the slider in System Settings turns reduce transparency off. Takes effect after logging out. | `NSGlobalDomain` `NSGlassTintAmount` | `0.5` |
+| `appearance.reduce_transparency` | bool | Reduce transparency (Accessibility). Turned off by System Settings when the Liquid Glass slider is moved. | `com.apple.universalaccess` `reduceTransparency` | `true` |
 | `appearance.reduce_motion` | bool | Reduce motion (Accessibility). | `com.apple.universalaccess` `reduceMotion` | `true` |
 
 ### windows

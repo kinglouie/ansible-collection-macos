@@ -76,8 +76,17 @@ appearance:
     key: AppleScrollerPagingBehavior
     type: bool
     example: true
+  liquid_glass:
+    description: >-
+      Liquid Glass tint (slider in Appearance), from 0.0 (clear) to 1.0 (tinted). Has no visible effect while
+      reduce_transparency is on. Moving the slider in System Settings turns reduce transparency off.
+    domain: NSGlobalDomain
+    key: NSGlassTintAmount
+    type: float
+    note: Takes effect after logging out.
+    example: 0.5
   reduce_transparency:
-    description: Reduce transparency (Accessibility).
+    description: Reduce transparency (Accessibility). Turned off by System Settings when the Liquid Glass slider is moved.
     domain: com.apple.universalaccess
     key: reduceTransparency
     type: bool

@@ -1,6 +1,6 @@
 ---
-# Integrationstests gegen die Test-VM.
-# Aus dem Playbook-Repo ausführen (dort zeigt collections_path per Symlink auf diese Collection):
+# Integration tests against the test VM.
+# Run from the playbook repository (its collections_path points to this collection via a symlink):
 #   cd ~/dev/ansible-macos-playbook && scripts/vm-reset.sh && \
 #   ansible-playbook ~/dev/ansible-collection-macos/tests/integration/run.yml
 - name: Integration tests kinglouie.macos

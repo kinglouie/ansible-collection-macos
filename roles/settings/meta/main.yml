@@ -1,3 +1,3 @@
 ---
-# Role der Collection kinglouie.macos. galaxy_info entfällt, Metadaten stehen in galaxy.yml.
+# Role of the collection kinglouie.macos. No galaxy_info, metadata lives in galaxy.yml.
 dependencies: []

@@ -1,6 +1,6 @@
 ---
-# Integrationstests für kinglouie.macos.macos_pref.
-# Gegenprüfung immer unabhängig vom Modul über `defaults export | plutil -convert json`.
+# Integration tests for kinglouie.macos.macos_pref.
+# Results are always verified independently of the module with `defaults export | plutil -convert json`.
 
 - name: Set test variables
   ansible.builtin.set_fact:
@@ -215,7 +215,7 @@
   kinglouie.macos.macos_pref: { domain: "{{ d }}", key: flag, state: absent }
   register: a3
 
-# Die Domain enthält jetzt date/data, die plutil nicht als JSON ausgeben kann -> nur View exportieren.
+# The domain now contains date/data values, which plutil cannot convert to JSON -> export View only.
 - name: Export View
   ansible.builtin.shell: set -o pipefail && defaults export {{ d }} - | plutil -extract View json -o - -
   register: exp

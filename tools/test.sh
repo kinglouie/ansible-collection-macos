@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Alle Tests der Collection kinglouie.macos.
+# All tests of the collection kinglouie.macos.
 #
-#   tools/test.sh              Unit-Tests, Doku-Check, ansible-lint, ansible-test sanity
-#   tools/test.sh --vm         zusätzlich Integrationstests gegen die Test-VM (setzt sie vorher zurück)
+#   tools/test.sh              unit tests, docs check, ansible-lint, ansible-test sanity
+#   tools/test.sh --vm         also integration tests against the test VM (resets it first)
 #
-# Für --vm wird das Playbook-Repo erwartet (Inventory, ansible.cfg, scripts/vm-reset.sh):
-#   PLAYBOOK_DIR (Standard: ~/dev/ansible-macos-playbook)
+# --vm needs the playbook repository (inventory, ansible.cfg, scripts/vm-reset.sh):
+#   PLAYBOOK_DIR (default: ~/dev/ansible-macos-playbook)
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -13,7 +13,7 @@ PLAYBOOK_DIR="${PLAYBOOK_DIR:-$HOME/dev/ansible-macos-playbook}"
 ANSIBLE_PY="$(dirname "$(readlink -f "$(command -v ansible)")")/python"
 export PYTHONWARNINGS=ignore PYTHONDONTWRITEBYTECODE=1 NO_COLOR=1
 
-# ansible-test und Python-Imports brauchen den Pfad ansible_collections/kinglouie/macos.
+# ansible-test and Python imports need the path ansible_collections/kinglouie/macos.
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 COLL="$WORK/ansible_collections/kinglouie/macos"
@@ -22,11 +22,11 @@ rsync -a --exclude .git --exclude .ansible --exclude tests/output "$ROOT/" "$COL
 
 step() { printf '\n== %s\n' "$*"; }
 
-step "Unit-Tests"
+step "Unit tests"
 (cd "$WORK" && "$ANSIBLE_PY" -m unittest discover -s ansible_collections/kinglouie/macos/tests/unit -t . 2>&1 | tail -3)
-# (pipefail: ein Fehlschlag von unittest bricht das Skript ab)
+# (pipefail: a unittest failure aborts the script)
 
-step "Doku aktuell"
+step "Docs up to date"
 "$ANSIBLE_PY" "$ROOT/tools/gen_settings_docs.py" --check && echo OK
 
 step "ansible-lint"

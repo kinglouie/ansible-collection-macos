@@ -1,5 +1,5 @@
 ---
-# Andere Werte für den Check-Mode-Lauf: es muss "changed" gemeldet, aber nichts geschrieben werden.
+# Different values for the check mode run: it must report "changed" but write nothing.
 macos_settings:
   dock:
     autohide: false

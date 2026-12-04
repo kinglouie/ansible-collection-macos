@@ -14,7 +14,7 @@ macos_settings:
   screensaver:
     idle_time: 600
   system:
-    hostname: mh-vm   # Gleich lassen, sonst ändert sich der mDNS-Name der VM.
+    hostname: mh-vm   # Keep the current name, otherwise the mDNS name of the VM changes.
 
 macos_preferences:
   - domain: io.kinglouie.settings-test

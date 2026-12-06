@@ -9,3 +9,4 @@ __macos_backends:
   - dock_items
   - default_apps
   - input_sources
+  - finder_sidebar

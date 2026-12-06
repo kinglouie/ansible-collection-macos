@@ -1,6 +1,13 @@
 # Changelog
 
-## 0.1.0 (unreleased)
+## 0.2.0
+
+- New module `finder_sidebar`: set the favorites in the Finder sidebar (in order, keyed archive with bookmarks
+  via CoreFoundation) and show or hide the home folder under Locations, verified against Finder restarts.
+- Role `settings`: new settings `finder.sidebar_favorites`, `finder.sidebar_home_in_locations` (backend
+  `finder_sidebar`) and `finder.column_auto_size` (column view sizes columns to fit file names).
+
+## 0.1.0
 
 - New module `macos_pref`: read, write and delete macOS preferences via the CFPreferences API (ctypes, no PyObjC),
   sandboxed apps are written to their container even before the first launch,

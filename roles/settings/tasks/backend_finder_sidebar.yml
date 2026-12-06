@@ -1,0 +1,11 @@
+---
+# Backend finder_sidebar: entries: finder.sidebar_favorites, finder.sidebar_home_in_locations
+# (one task: Finder is restarted once)
+- name: Finder sidebar - Set favorites and locations
+  kinglouie.macos.finder_sidebar:
+    favorites: "{{ __macos_sidebar.favorites | default(omit) }}"
+    home_in_locations: "{{ __macos_sidebar.home_in_locations | default(omit) }}"
+  vars:
+    __macos_sidebar: >-
+      {{ dict(__macos_plan.backends.finder_sidebar | map(attribute='params.option')
+              | zip(__macos_plan.backends.finder_sidebar | map(attribute='value'))) }}

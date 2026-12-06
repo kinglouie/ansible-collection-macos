@@ -462,6 +462,27 @@ finder:
     map: { icon: icnv, list: Nlsv, column: clmv, gallery: glyv }
     restart: Finder
     example: column
+  sidebar_favorites:
+    description: >-
+      Favorites in the Finder sidebar, in this order. Replaces the current favorites (e.g. removes Documents).
+      Items are paths. Missing paths are skipped.
+    backend: finder_sidebar
+    type: array
+    params: { option: favorites }
+    example: ["~", ~/Downloads, /Applications]
+  sidebar_home_in_locations:
+    description: Show the home folder in the Locations section of the Finder sidebar.
+    backend: finder_sidebar
+    type: bool
+    params: { option: home_in_locations }
+    example: false
+  column_auto_size:
+    description: Column view sizes each column to fit its file names ("Right size columns to fit file names").
+    domain: com.apple.finder
+    key: _FXEnableColumnAutoSizing
+    type: bool
+    restart: Finder
+    example: true
   icon_view:
     description: Icon view options for the desktop and Finder windows. Only the given fields are changed.
     type: dict

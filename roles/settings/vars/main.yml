@@ -10,3 +10,4 @@ __macos_backends:
   - default_apps
   - input_sources
   - finder_sidebar
+  - keyboard_modifiers

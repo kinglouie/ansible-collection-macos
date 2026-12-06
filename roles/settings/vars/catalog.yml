@@ -671,6 +671,15 @@ keyboard:
       enabled: { type: array, description: input sources to enable }
       selected: { type: string, description: input source to select (is enabled if needed) }
     example: { enabled: [com.apple.keylayout.ABC], selected: com.apple.keylayout.ABC }
+  modifier_keys:
+    description: >-
+      Modifier key mapping per keyboard model (System Settings > Keyboard > Modifier Keys). List of dicts with
+      vendor_id, product_id (see hidutil list -m keyboard) and map, e.g. {control: command, command: control}.
+      Keys: caps_lock, control, option, command, fn (both sides). Other keyboards are not changed.
+      Takes effect after the next login.
+    backend: keyboard_modifiers
+    type: array
+    example: [{ vendor_id: 0x05ac, product_id: 0x0250, map: { caps_lock: control } }]
   key_repeat_rate:
     description: Key repeat interval while a key is held down (lower is faster, 2 = 30 ms).
     domain: NSGlobalDomain

@@ -1,0 +1,8 @@
+---
+# Backend keyboard_modifiers: entries: keyboard.modifier_keys
+- name: Keyboard - Modifier keys
+  kinglouie.macos.keyboard_modifiers:
+    keyboards: "{{ item.value }}"
+  loop: "{{ __macos_plan.backends.keyboard_modifiers }}"
+  loop_control:
+    label: "{{ item.name }}"

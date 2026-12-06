@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0
+
+- New module `keyboard_modifiers`: remap modifier keys per keyboard model (vendor and product ID), like System
+  Settings > Keyboard > Modifier Keys. Takes effect after the next login.
+- Role `settings`: new setting `keyboard.modifier_keys` (backend `keyboard_modifiers`).
+
 ## 0.2.0
 
 - New module `finder_sidebar`: set the favorites in the Finder sidebar (in order, keyed archive with bookmarks
